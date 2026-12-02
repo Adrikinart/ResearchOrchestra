@@ -391,7 +391,8 @@ def _execute_one(study: Study, defn: ExperimentDefinition, plan: RunPlan, retry_
                  note: str = "") -> RunAttempt:
     existing = [a for a in study.attempts(defn.id) if a.run_key == plan.run_key]
     number = (max(a.attempt_number for a in existing) + 1) if existing else 1
-    attempt_id = f"{defn.id}.{plan.run_key.replace('-s', '.s')}.a{number}"
+    cond, _, seed_label = plan.run_key.rpartition("-s")  # only the seed separator, not '-s' inside ids
+    attempt_id = f"{defn.id}.{cond}.s{seed_label}.a{number}"
     res_dir = study.attempt_results_dir(defn.id, plan.run_key, attempt_id)
     if res_dir.exists():
         raise ROError(f"result directory already exists for new attempt {attempt_id}; refusing to overwrite",

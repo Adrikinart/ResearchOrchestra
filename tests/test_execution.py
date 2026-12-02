@@ -256,3 +256,13 @@ def test_implement_packet_names_entry_point_and_keeps_code_in_the_study(study):
     text = " ".join(t.constraints)
     assert "src/toy.py" in text and "NanoResearch workspace" in text and "SLURM" in text
     assert any(i.path.endswith("data-contracts.md") for i in t.instructions)
+
+
+def test_attempt_ids_keep_condition_ids_intact(study):
+    cond = [{"id": "base", "label": "Baseline", "role": "baseline", "description": "b", "config_overrides": {"base": 1.0}},
+            {"id": "temp-scaling-val", "label": "Variant", "role": "treatment", "description": "v",
+             "config_overrides": {"base": 0.5}}]
+    exp = setup_toy(study, toy_definition(conditions=cond, seeds=(0,)))
+    execute_experiment(study, exp)
+    ids = sorted(a.id for a in study.attempts(exp))
+    assert ids == [f"{exp}.base.s0.a1", f"{exp}.temp-scaling-val.s0.a1"]

@@ -274,9 +274,18 @@ uv run pytest -m acceptance                                         # CPU demons
 ```
 No test needs a model API, paid service, GPU, private data or network access.
 
-**Live run.** The PaperOrchestra handoff was executed live by a Claude Code session on the demo
-study. A live NanoResearch stage has not been run yet: the importer is verified against constructed
-fixtures only. See [BUILD_STATUS.md](BUILD_STATUS.md).
+**Live end-to-end run (level 3).** A small real-data CPU study (temperature scaling on
+scikit-learn digits) went from question to a `release_ready` internal draft with real Claude Code
+sessions. The sequence:
+1. NanoResearch ideation and planning, then the import;
+2. a runnable definition, code, 6 runs, an evidence snapshot and its analysis;
+3. a PaperOrchestra draft: 5 pages, 7 references (all verified), 23/23 claims consistent with the
+   evidence;
+4. the researcher's sign-offs, after which all 13 release conditions pass.
+
+The run exposed 10 integration issues, all fixed with tests. Imports of workspaces produced by
+NanoResearch's Python CLI are still verified against constructed fixtures only. See
+[BUILD_STATUS.md](BUILD_STATUS.md).
 
 <p align="right"><a href="#top">🔝 Back to top</a></p>
 

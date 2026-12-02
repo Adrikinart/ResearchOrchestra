@@ -153,3 +153,35 @@ def test_interrupted_journal_entry_is_detected(study):
         fh.write('{"revision": 999, "action": "interrupted"}\n')
     assert len(study.state.uncommitted_journal_entries()) == 1
     assert project_status(study)["uncommitted_journal_entries"] == 1
+
+
+def test_sd_wording_follows_the_split_design(study):
+    """Per-seed splits must not be described as 'one fixed data split' (found in a live study)."""
+    import json
+
+    from researchorchestra.evidence import split_mode
+    from researchorchestra.research import add_experiment
+    from researchorchestra.schemas.records import ExperimentDefinition
+    from researchorchestra.util import dump_yaml
+
+    fixed_exp = setup_toy(study)  # toy split policy declares seed 0 -> one fixed split
+    assert split_mode(study, study.definition(fixed_exp)) == "fixed"
+    atomic_write_text(study.root / "data" / "per_seed.json", json.dumps(
+        {"seeds": {str(s): {"train": [0], "val": [0], "test": [0]} for s in (0, 1)}}))
+    register_dataset(study, "toy-per-seed", ["data/toy.csv"], "synthetic", "toy data, one split per seed",
+                     split_manifest="data/per_seed.json", split_sizes={"train": 1, "val": 1, "test": 1})
+    d = toy_definition()
+    d["dataset"].update(id="toy-per-seed", manifest="data/manifests/toy-per-seed.json")
+    d["dataset"]["split_policy"]["seed"] = None
+    draft = study.root / "experiments" / "_drafts" / "per_seed.yaml"
+    atomic_write_text(draft, dump_yaml(d))
+    defn, _ = add_experiment(study, draft)
+    assert split_mode(study, defn) == "per_seed"
+    d2 = ExperimentDefinition.model_validate({**d, "id": "exp-999", "dataset": {**d["dataset"], "id": "toy-data",
+                                              "manifest": "data/manifests/toy-data.json"}})
+    assert split_mode(study, d2) == "unknown"  # no global split seed and no per-seed manifest
+    execute_experiment(study, defn.id)
+    snap, _ = freeze(study, [defn.id])
+    lim = (study.snapshot_dir(snap.id) / "LIMITATIONS.md").read_text()
+    assert "each with its own data split" in lim and "one fixed data split" not in lim
+    assert "split-to-split" in snap.policy["aggregation"]

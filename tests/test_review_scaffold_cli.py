@@ -260,3 +260,17 @@ def test_packet_service_text_when_paperbanana_approved(study):
     assert "PaperBanana is approved" in text and "--task diagram" in text
     assert "All 5 attempts failed" in text and "discard the image" in text
     assert "never let an image model draw numbers" in text
+
+
+def test_log_scrubbing_and_header_rows_with_digits():
+    """Found in a live export: a metric named ECE-15 and a citation in a metric definition."""
+    from researchorchestra.adapters.paperorchestra import LOG_HEADINGS, scrub_log_text, strict_log_checks
+
+    prose = "* **Evaluation Metrics:** ECE-15 = binned ECE (Guo et al., 2017, Eq. 3); see https://example.org/x."
+    log = "\n".join(["# Experimental Log", "", LOG_HEADINGS[0], "", prose, "", LOG_HEADINGS[1], "",
+                     "| Condition | ECE-15 (mean) |", "|---|---|", "| base | 0.0857 |", "", LOG_HEADINGS[2], ""])
+    cleaned, n = scrub_log_text(log)
+    assert n == 2 and "et al." not in cleaned and "https://" not in cleaned
+    problems = strict_log_checks(cleaned, [{"log_line": 11}])
+    assert problems == []  # header row "ECE-15 (mean)" is not a data row
+    assert any("log line 11" in p for p in strict_log_checks(cleaned, []))  # data rows still need cell-map entries

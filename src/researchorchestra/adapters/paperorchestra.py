@@ -501,6 +501,30 @@ def result_macros(cell_map: list[dict]) -> str:
 # ======================================================================= strict checks
 
 
+_PAREN_CITATION = re.compile(r"\s*\([^()\n]*\bet al\.[^()\n]*\)", re.I)
+_BARE_CITATION = re.compile(r"\b[A-Z][\w'\-]+(?:\s+(?:and|&)\s+[A-Z][\w'\-]+)?\s+et al\."
+                            r"(?:\s*\(\d{4}[a-z]?\)|,?\s+\d{4}[a-z]?)?")
+_URL = re.compile(r"https?://\S+|www\.\S+", re.I)
+CITATION_NOTE = " (literature reference omitted in this log; see the protocol)"
+
+
+def scrub_log_text(md: str) -> tuple[str, int]:
+    """Replace author citations and URLs in study-authored prose (metric definitions, descriptions) rendered
+    into the experimental log. The log must not carry citations: PaperOrchestra's literature step adds them
+    after verification. Table rows and provenance comments are left untouched (cell-map line numbers hold)."""
+    out, n = [], 0
+    for line in md.split("\n"):
+        if line.startswith("|") or line.startswith("<!--"):
+            out.append(line)
+            continue
+        line, a = _PAREN_CITATION.subn(CITATION_NOTE, line)
+        line, b = _BARE_CITATION.subn("a cited work" + CITATION_NOTE, line)
+        line, c = _URL.subn("[URL omitted in this log; see the dataset manifest or protocol]", line)
+        n += a + b + c
+        out.append(line)
+    return "\n".join(out), n
+
+
 def strict_log_checks(text: str, cell_map: list[dict]) -> list[str]:
     problems = []
     pos = []
@@ -520,11 +544,18 @@ def strict_log_checks(text: str, cell_map: list[dict]) -> list[str]:
     if len(pos) == 3:
         mapped_lines = {c["log_line"] for c in cell_map}
         off = 0
-        for i, line in enumerate(text.split("\n"), start=1):
+        all_lines = text.split("\n")
+
+        def is_separator(ln: str) -> bool:
+            return ln.startswith("|") and set(ln.replace("|", "").strip()) <= {"-", " ", ":"}
+
+        for i, line in enumerate(all_lines, start=1):
             in_sec2 = pos[1] <= off < pos[2]
             off += len(line) + 1
-            if not in_sec2 or not line.startswith("|") or set(line.replace("|", "").strip()) <= {"-", " "}:
+            if not in_sec2 or not line.startswith("|") or is_separator(line):
                 continue
+            if i < len(all_lines) and is_separator(all_lines[i]):
+                continue  # header row: column names may contain digits (e.g. a metric named ECE-15)
             if re.search(r"\d", line) and i not in mapped_lines:
                 problems.append(f"table row on log line {i} has numbers but no cell-map entry")
     return problems
@@ -551,6 +582,7 @@ def export(study: Study, snapshot_id: str, *, title: str | None = None) -> tuple
     fresh = snapshot_freshness(study, snap)
     idea, idea_sources = build_idea(study, snap)
     log, cell_map, obs_map = build_experimental_log(study, snap)
+    log, scrubbed = scrub_log_text(log)
     venue = study.config.manuscript.venue
     if venue:
         guidelines = study.abs(venue.guidelines).read_text()
@@ -622,7 +654,8 @@ def export(study: Study, snapshot_id: str, *, title: str | None = None) -> tuple
             })
             strict_log = strict_log_checks(log, cell_map)
             strict_idea = strict_idea_checks(idea)
-            report["strict"] = {"experimental_log": strict_log, "idea": strict_idea}
+            report["strict"] = {"experimental_log": strict_log, "idea": strict_idea,
+                                "log_citations_or_urls_replaced": scrubbed}
             failed = [k for k, r in report["upstream"].items() if isinstance(r, dict) and r.get("passed") is False]
             if failed or strict_log or strict_idea:
                 raise ValidationFailed(

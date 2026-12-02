@@ -28,6 +28,12 @@ frozen}}`, `command {argv, cwd, env, output_contract}`, `metrics[] {name, versio
 direction, split, aggregation, unit_of_analysis, primary, required, display_decimals}`, `seeds`,
 `resources {device, timeout_seconds, max_attempts_per_run, cpu_threads}`, `analysis_kind`.
 
+Split design: a single split shared by all seeds declares `split_policy.seed`. One split per run
+seed goes in a split manifest with a top-level `seeds` mapping (`{"seeds": {"0": {"train": [...],
+"val": [...], "test": [...]}, ...}}`). Snapshots then describe the SD across seeds as split-to-split
+variability, not optimization variability only. Optional `groups` per split (`{"groups": {"train":
+{"subject_id": [...]}}}`) lets ResearchOrchestra block leakage of grouping keys across splits.
+
 `command.argv` is an argument vector (never a shell string) and may use the placeholders `{python}`,
 `{seed}`, `{condition}`, `{output_dir}`, `{config}`, `{study}`. The resolved config (base `config`
 file + condition overrides + seed) is written per attempt.

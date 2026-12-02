@@ -50,6 +50,7 @@ from researchorchestra.util import (
     make_read_only,
     make_writable,
     read_json,
+    read_structured,
     round_display,
     sha256_file,
     utcnow,
@@ -57,6 +58,34 @@ from researchorchestra.util import (
 
 SD_METHOD = ("sample standard deviation (ddof=1) across seeds; each seed is one independent training run on "
              "the same fixed data split, so it reflects optimization variability, not data-sampling variability")
+SD_METHOD_PER_SEED = ("sample standard deviation (ddof=1) across seeds; each seed uses its own data split (per-seed "
+                      "resampling recorded in the split manifest) and its own training run, so it reflects "
+                      "split-to-split (data resampling) and optimization variability within this dataset")
+SD_METHOD_UNKNOWN = ("sample standard deviation (ddof=1) across seeds; the definition does not record whether the "
+                     "seed also changes the data split, so the sources of this variability are not identified")
+
+
+def split_mode(study: Study, defn: ExperimentDefinition) -> str:
+    """'per_seed' when the split manifest holds one split per run seed (top-level ``seeds`` or ``per_seed`` mapping
+    keyed by seed), 'fixed' when the split policy declares a single split seed, else 'unknown'."""
+    seeds = [s for s in defn.seeds if s is not None]
+    if not seeds:
+        return "unknown"
+    try:
+        dman = study.dataset_manifest(defn.dataset.manifest)
+        sm = dman.split_manifest
+        data = read_structured(study.abs(sm.path)) if sm and Path(sm.path).suffix in {".json", ".yaml", ".yml"} \
+            else None
+    except (ROError, OSError, ValueError):
+        data = None
+    per = (data.get("seeds") or data.get("per_seed")) if isinstance(data, dict) else None
+    if isinstance(per, dict) and all(str(s) in {str(k) for k in per} for s in seeds):
+        return "per_seed"
+    return "fixed" if defn.dataset.split_policy.seed is not None else "unknown"
+
+
+def sd_method(mode: str) -> str:
+    return {"fixed": SD_METHOD, "per_seed": SD_METHOD_PER_SEED}.get(mode, SD_METHOD_UNKNOWN)
 
 
 # ======================================================================= selection & validation
@@ -135,7 +164,8 @@ def select_evidence(study: Study, exp_ids: list[str]) -> dict[str, Any]:
 # ======================================================================= aggregation
 
 
-def aggregate(defn: ExperimentDefinition, records: list[MetricRecord]) -> list[MetricRecord]:
+def aggregate(defn: ExperimentDefinition, records: list[MetricRecord],
+              sd_text: str = SD_METHOD) -> list[MetricRecord]:
     out = []
     for cond in defn.conditions:
         for spec in defn.metrics:
@@ -163,7 +193,7 @@ def aggregate(defn: ExperimentDefinition, records: list[MetricRecord]) -> list[M
             unc = None
             notes = ""
             if len(vals) >= 2:
-                unc = Uncertainty(kind="std", value=statistics.stdev(vals), method=SD_METHOD)
+                unc = Uncertainty(kind="std", value=statistics.stdev(vals), method=sd_text)
             else:
                 notes = "standard deviation not computed (fewer than 2 seeds)"
             out.append(MetricRecord(id=f"agg:{defn.id}:{cond.id}:{spec.name}:mean", value=mean, n_units=len(vals),
@@ -209,7 +239,7 @@ def _tex_table(title: str, header: list[str], rows: list[list[str]]) -> str:
 
 def build_tables(defn: ExperimentDefinition, per_run: list[MetricRecord], aggs: list[MetricRecord],
                  attempts_by_run: dict[str, list[RunAttempt]], included_ids: set[str],
-                 excluded: dict[str, str]) -> list[dict[str, Any]]:
+                 excluded: dict[str, str], sd_text: str = SD_METHOD) -> list[dict[str, Any]]:
     """Return table specs: {id, title, header, keys, rows_raw, rows_display, cells}."""
     tables = []
     label = {m.name: (m.label or m.name) for m in defn.metrics}
@@ -239,7 +269,7 @@ def build_tables(defn: ExperimentDefinition, per_run: list[MetricRecord], aggs: 
                           "derived_from": a.derived_from})
             cells.append({"cell": f"{defn.id}_main/{cond.id}/{m.name}_sd", "raw": sd, "display": rd[-1],
                           "record": a.id, "pointer": "/uncertainty/value", "units": m.units, "split": m.split,
-                          "aggregation": SD_METHOD, "n_units": a.n_units, "derived_from": a.derived_from})
+                          "aggregation": sd_text, "n_units": a.n_units, "derived_from": a.derived_from})
         rr.append(n)
         rd.append(str(n))
         cells.append({"cell": f"{defn.id}_main/{cond.id}/n_seeds", "raw": n, "display": str(n),
@@ -446,9 +476,16 @@ def _limitations(study: Study, sel: dict, extra: list[str]) -> list[str]:
             lims.append(f"{exp_id}: seeds were not recorded upstream; each condition is represented by the run(s) "
                         "reported by the source, and no across-seed variability can be computed here. Any SD shown "
                         "as 'reported' comes from the upstream output with an unrecorded method.")
-        else:
+        elif split_mode(study, defn) == "per_seed":
+            lims.append(f"{exp_id}: {k} seed(s) per condition, each with its own data split from one dataset; the "
+                        "reported SD across seeds reflects split-to-split and optimization variability within this "
+                        "dataset, not variability over datasets.")
+        elif split_mode(study, defn) == "fixed":
             lims.append(f"{exp_id}: {k} seed(s) per condition on one fixed data split; the reported SD across "
                         "seeds reflects optimization variability only, not variability over datasets or splits.")
+        else:
+            lims.append(f"{exp_id}: {k} seed(s) per condition; the definition does not record whether the seed also "
+                        "changes the data split, so the sources of the reported SD across seeds are not identified.")
         if defn.analysis_kind == "exploratory":
             lims.append(f"{exp_id} is labeled exploratory; its results are not confirmatory tests.")
     lims.append("No statistical significance test was computed for any comparison in this snapshot.")
@@ -479,19 +516,25 @@ def freeze(study: Study, exp_ids: list[str], title: str | None = None,
     excluded_map = {e["attempt"]: e["reason"] for e in sel["excluded"]}
     all_tables: list[dict] = []
     aggs_all: list[MetricRecord] = []
+    modes: dict[str, str] = {}
     for exp_id in exp_ids:
         defn = sel["defs"][exp_id]
         per_run = [r for r in sel["records"] if r.experiment_id == exp_id]
-        aggs = aggregate(defn, per_run)
+        modes[exp_id] = split_mode(study, defn)
+        aggs = aggregate(defn, per_run, sd_method(modes[exp_id]))
         aggs_all += aggs
         atts = study.attempts(exp_id)
         by_run: dict[str, list[RunAttempt]] = {}
         for a in atts:
             by_run.setdefault(a.run_key, []).append(a)
-        all_tables += build_tables(defn, per_run, aggs, by_run, included_ids, excluded_map)
+        all_tables += build_tables(defn, per_run, aggs, by_run, included_ids, excluded_map,
+                                   sd_method(modes[exp_id]))
     limitations = _limitations(study, sel, extra_limitations or [])
+    sd_texts = {sd_method(m) for m in modes.values()} or {SD_METHOD}
+    agg_policy = ("mean across seeds; SD = " + next(iter(sd_texts)) if len(sd_texts) == 1 else
+                  "mean across seeds; SD = " + "; ".join(f"{e}: {sd_method(m)}" for e, m in sorted(modes.items())))
     policy = {"imported_historical_runs": study.config.policy.imported_historical_runs,
-              "rounding": ROUNDING_POLICY, "aggregation": "mean across seeds; SD = " + SD_METHOD}
+              "rounding": ROUNDING_POLICY, "aggregation": agg_policy}
     content = {
         "experiments": [e.model_dump(mode="json") for e in sel["experiments"]],
         "included": sorted((a.id, sorted((o.path, o.sha256) for o in a.outputs)) for a in sel["included"]),

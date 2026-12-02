@@ -185,6 +185,18 @@ ro question add --text "Do JEPA visual features improve scanpath prediction over
 
 ---
 
+> **Keep token use low (lessons from the live run).** Use one Claude Code session per step, or run
+> `/clear` between steps: every step reads its own packet, so earlier context is not needed. Add a
+> sentence after the command that limits the scope. NanoResearch's defaults are large: ideation asks
+> for 15–30 papers and full reads of 10–15; planning asks for 2–4 baselines and at least 3 ablations.
+> Prompts used in the live run (temperature scaling on scikit-learn digits):
+> - `/research-task T-0001 Keep this lean: 5 search queries, about 15 papers, WebFetch at most 5,
+>   3 hypotheses; select the hypothesis that directly tests the study question.`
+> - `/research-task T-0002 Keep this lean and within the study scope: <dataset>, <baseline>,
+>   <method>, <metrics>, <seeds>; at most 1 ablation; no extra SOTA baselines. Avoid web searches.`
+> - `/research-write ms-0001 Follow packet T-0008 (short-report, about 4 pages): at most 8 references,
+>   each verified via Semantic Scholar; reuse the snapshot figure; 1 refinement iteration.`
+
 ## 3. Ideation & literature (NanoResearch)
 
 ### 3.1 Prepare the ideation packet — 🖥️ Terminal
@@ -231,7 +243,10 @@ with no runnable command yet. ResearchOrchestra never executes imported definiti
 ```text
 /research-plan q-001
 ```
-Claude:
+If a NanoResearch plan was imported for this question (step 3.4), the packet builds on it. Claude
+translates `exp-001` into a runnable definition and keeps its hypothesis, with no new hypotheses and no
+second planning pass. The definition records `origin.derived_from: exp-001`, after which `ro status`
+stops asking about the imported plan. Without an imported plan, Claude:
 1. reuses or adds hypotheses (`ro hypothesis add --question q-001 --statement ... --prediction ...`);
 2. writes `research/protocols/<id>-v1.md`: protected test split, model-selection split, grouping
    keys such as `subject_id`, metrics with units and unit of analysis, seeds;
@@ -261,8 +276,12 @@ Claude writes `src/` and `configs/`. The entry point reads `--config` (the resol
 base + condition overrides + seed) and writes `$RO_OUTPUT_DIR/metrics.json`; see
 [pytorch-integration.md](pytorch-integration.md). Check — 🖥️ Terminal:
 ```bash
-ro experiment validate exp-002     # protocol, dataset hashes, budget, secrets, splits
+ro experiment validate exp-002     # code present, protocol, dataset hashes, budget, secrets, splits
 ```
+The packet requires the entry point named in the definition's command (e.g. `src/run.py`) and its
+config, both written in the study. NanoResearch's coding phase is only layout guidance: no files go into
+the NanoResearch workspace and no `run_all.sh` or SLURM scripts are written. Until the code exists,
+`ro run` is refused and `ro status` points to `/research-implement`.
 
 ---
 
@@ -292,6 +311,12 @@ ro task prepare analyze ev-0001                           # → T-0005
 🤖 same session: `/research-analyze ev-0001` → `research/analysis/ev-0001/analysis.md`. Measurements
 and interpretations are kept separate. `ro task complete` rejects any number that is not a
 recorded snapshot value.
+
+The snapshot describes the SD across seeds according to the split design. A split manifest with one
+split per seed (top-level `seeds: {"0": {"train": [...], ...}, ...}`) is described as split-to-split
+variability; a definition with a single `split_policy.seed` is described as optimization variability
+on one fixed split. Snapshots are read-only: to correct a limitation, freeze again. The new snapshot
+supersedes the old one, and `ro status` shows which is current.
 
 👤 **You decide** the scientific review. It is a judgment, kept separate from artifact validation:
 ```bash
@@ -349,7 +374,8 @@ It ends with `ro task complete T-0006`, which fails if anything under `inputs/`,
 ```bash
 ro audit claims ms-0001        # per claim: consistent / unsupported / needs_review / cannot_verify
 ```
-👤 **You decide**, for each headline claim:
+👤 **You decide**, for each headline claim. Only claims marked `headline: true` in
+`manuscript/ms-0001/ro/claims.yaml` are required for release (R8). Reviewing the others is good practice:
 ```bash
 ro claims review ms-0001 C001 --verdict supported --reviewer "Your Name" --kind human \
    --rationale "Direction and magnitude match exp-002; synthetic caveat not applicable."

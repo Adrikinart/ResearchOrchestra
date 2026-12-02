@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept accurate enough to resume after context loss.
+Last updated: 2026-12-02 (V1 complete: live end-to-end run reached release_ready). Kept accurate enough to resume after context loss.
 
 ## Pinned upstream revisions
 | Upstream | Commit | Checkout (gitignored) | Verified |
@@ -145,7 +145,7 @@ Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept a
 - Pending: a paid-tier key (billing enabled on the Google Cloud project, or OpenRouter), then rerun the
   diagram test (command in the 2026-12-02 transcript; output → `manuscript/ms-0001/workspace/figures/`).
 
-## Simple live pipeline study (2026-12-02, in progress)
+## Simple live pipeline study (2026-12-02) — COMPLETED: ms-0001 release_ready
 - Study `~/studies/tempscale-digits` (outside this repo; local git). Question q-001: does temperature
   scaling reduce the ECE of multinomial logistic regression on scikit-learn digits without changing
   accuracy? Environment `~/studies/.envs/tempscale` (Python 3.12, numpy, scikit-learn 1.9.1, jsonschema,
@@ -184,6 +184,38 @@ Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept a
     `run_all.sh` and a SLURM script into the NanoResearch workspace. The packet now requires the entry
     point and config in the study, treats NanoResearch Phase 2 as layout guidance only, and adds
     data-contracts.md. T-0005 superseded by T-0006.
+- **T-0006 implement — EXECUTED LIVE.** A single script `src/run_tempscale.py` (data hash and split checks,
+  test never used for fitting). Preflight ok. **`ro run exp-002`: 6/6 runs succeeded** (about 28 s), artifact
+  validation passed. **ev-0001 frozen** and verified. T-0007 (analyze) prepared.
+- Fixed from this step: attempt ids replaced every `-s` in the run key (`temperature-scaling…` became
+  `temperature.scaling…`). Now only the seed separator is replaced. Existing attempt ids are kept
+  (opaque, unique).
+- **T-0007 analyze — EXECUTED LIVE.** The validator accepted it; only snapshot numbers were quoted. h-001 is supported
+  descriptively (ECE lower on 3/3 seeds, accuracy unchanged by construction). The analysis found two gaps:
+  - **Fixed:** the SD/limitation text assumed "one fixed data split". Freeze now detects the split design
+    (`per_seed` from a split manifest keyed by seed, `fixed` from `split_policy.seed`, otherwise `unknown`)
+    and words the SD and limitations to match. Re-frozen as **ev-0002** (supersedes ev-0001; all 38 numeric cells
+    identical).
+  - **Open (first post-V1 improvement):** no paired-difference table (per-seed treatment − baseline, mean/SD
+    of the differences). The export already provides the paired k/n counts as observations.
+- **`ro manuscript export --snapshot ev-0002` → ms-0001, T-0008 (write) prepared.** The first attempt was refused by
+  strict local checks; both causes were fixed:
+  - an author citation from the metric definition reached the log. Study-authored prose in the log now has
+    citations and URLs replaced, and the count is recorded in the validation report;
+  - table header rows were checked as data rows, so the "15" in `ECE-15` failed. Header rows are now
+    skipped.
+- **Researcher's scientific review of ev-0002: accepted** (recorded with `ro evidence review`).
+- **T-0008 write (PaperOrchestra, short-report) — EXECUTED LIVE.** `ro task complete` passed. `final/paper.pdf`
+  has 5 pages. 23 claims are registered (2 headline). `ro audit claims`: 23/23 consistent. The upstream audit scripts
+  all exit 0, except `metric_sanity` (advisory: no trivial-baseline line). All 7 references are real: 6 were
+  resolved through doi.org with exact title and year; the scikit-learn paper was confirmed on Semantic Scholar
+  (its ACM `10.5555` DOI does not resolve on doi.org).
+- `ro audit release ms-0001`: 12/13 pass. Only R8 (human 'supported' review of headline claims C001 and C002) remains,
+  and it needs the researcher.
+- **Researcher signed off headline claims C001 and C002 (`supported`, human). `ro audit release ms-0001`:
+  `release_ready`, 13/13 conditions pass.** The writing step and both audits needed no code fix.
+- Post-V1 improvements noted: a paired-difference table in snapshots; a claim review sheet with batch
+  `ro claims review --from-file`.
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
@@ -191,42 +223,37 @@ Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept a
 | `./scripts/ci.sh` | passed (all steps below) |
 | `uv run ruff check src tests scripts` | All checks passed |
 | `uv run ro upstream sync && uv run ro upstream status` | both upstreams ok at the locked commits |
-| `uv run pytest -q -m "not upstream and not adapter and not acceptance"` | 38 passed |
+| `uv run pytest -q -m "not upstream and not adapter and not acceptance"` | 41 passed |
 | `uv run pytest -q -m "upstream or adapter"` | 43 passed |
 | `uv run pytest -q -m acceptance` | 1 passed |
-| `uv run pytest -q` (all) | 82 passed |
+| `uv run pytest -q` (all) | 85 passed |
 | `uv run ro demo run <new dir>` | 9/9 steps ok, 23/23 checks, ~10 s CPU |
 | CLI path from a NanoResearch fixture to PaperOrchestra (inspect → import ×2 → exclude → freeze → export) | passed; re-import `changed: false`; fixture source byte-identical; log states runs were executed outside ResearchOrchestra |
 
 ## Verification levels (reported separately)
-1. **Offline core/demo checks — PASSED.** 38 core tests plus the CPU acceptance demo. No network,
+1. **Offline core/demo checks — PASSED.** 41 core tests plus the CPU acceptance demo. No network,
    model API, GPU or private data.
 2. **Adapter checks against pinned upstream scripts and constructed schema fixtures — PASSED.**
    43 tests: the real PaperOrchestra scripts from the pinned copy, and NanoResearch import/prepare
    against **constructed** fixtures derived from the pinned schemas.
-3. **Actual Claude-driven NanoResearch → PaperOrchestra run — NOT RUN end to end.**
-   - **PaperOrchestra half: EXECUTED LIVE.** A Claude Code delegate in this session executed the
-     prepared handoff T-0001 in `demo-study/` with the pinned project-local skills (short-report
-     profile).
-     - Outline, literature review (5 references verified via Semantic Scholar plus Crossref/OpenAlex
-       cross-checks), outline reconciliation, section writing, one refinement pass, and the
-       claim-evidence audit.
-     - `final/paper.pdf` compiled (7 pages).
-     - `ro task complete T-0001`: PASSED. `ro audit claims ms-0001`: 12/12 claims consistent.
-     - `ro audit release ms-0001`: `not_release_ready`, failing only R2 and R8 (no recorded human
-       scientific or semantic review). This is expected and correct.
-     - Skipped: plotting re-render and VLM critique (the input figure was reused), refinement
-       iterations 2–3, and the optional pass checking that cited sources support each sentence.
-   - **NanoResearch half: NOT RUN live.** The demo experiments were executed directly by
-     ResearchOrchestra, not by NanoResearch. NanoResearch ideation/planning/coding/analysis packets
-     and the importer were verified only with constructed fixtures. Reason: no real NanoResearch
-     workspace exists, and a live run would need literature search and coding work beyond this build.
-     The synthetic demo must not be described as run by NanoResearch.
+3. **Actual Claude-driven NanoResearch → PaperOrchestra run — PASSED (2026-12-02).** Study
+   `~/studies/tempscale-digits` (scikit-learn digits, CPU). Every agent stage was executed live by the
+   researcher's Claude Code sessions from prepared packets:
+   - NanoResearch ideation (T-0001) and planning (T-0002); `ro nanoresearch import`;
+   - plan (T-0004), implement (T-0006), analyze (T-0007), PaperOrchestra write (T-0008).
+
+   ResearchOrchestra executed the runs (6/6) and froze ev-0002. The researcher recorded the scientific
+   review and the headline-claim sign-offs. `ro audit release ms-0001`: `release_ready`. The 10
+   integration issues found along the way are fixed with tests (see the study section above). An earlier
+   live PaperOrchestra handoff on the synthetic `demo-study` also remains valid; its release gate needs
+   the researcher's R2/R8 judgments.
+   - Still verified only against constructed fixtures: a workspace produced by NanoResearch's
+     **Python CLI** dialect. The live run used the Claude-command dialect.
 
 ## Current blockers and unverified items
 - No hard blockers.
 - Unverified:
-  - import of a real (non-constructed) NanoResearch workspace;
+  - import of a NanoResearch workspace written by its Python CLI (the Claude-command dialect was imported live);
   - the `ro upstream update --accept` write path (dry run only);
   - GPU execution; native Windows (unsupported by design; WSL expected to work but not tested);
   - the GitHub Actions workflow (only the local `scripts/ci.sh` was run).
@@ -235,12 +262,8 @@ Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept a
   `docs/upstream-compatibility.md`.
 
 ## Next executable step
-1. `cd demo-study && claude`, then run `/skills` to confirm that the `research-*` and pinned
-   PaperOrchestra skills are discovered.
-2. Record the researcher judgments and check the release gate:
-   - `ro evidence review ev-0001 --verdict ... --reviewer <you> --kind human --rationale ...`
-   - `ro claims review ms-0001 C001 --verdict ... --reviewer <you> --kind human --rationale ...`
-   - then `ro audit release ms-0001`.
-3. For level 3: `ro init <study>`, then `ro nanoresearch prepare planning --workspace <a real
-   NanoResearch workspace>` (or import one), and continue through `ro run` → `ro evidence freeze` →
-   `ro manuscript export` → `/research-write`.
+V1 is complete. Optional, in `~/studies/tempscale-digits`:
+1. Close the loop: `ro task prepare review-manuscript ms-0001` → `/research-review ms-0001` → `ro proposal
+   create` (e.g. the deferred training-split ablation) → `ro proposal decide` (researcher).
+2. Post-V1 improvements: a paired-difference table in snapshots; a claim review sheet with batch review;
+   PaperBanana diagrams with a paid-tier key.
