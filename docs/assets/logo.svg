@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="230" viewBox="0 0 1010 230">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+  <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#4ade80"/></marker>
+  <marker id="arra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#fcd34d"/></marker>
+  <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+    <stop offset="0%" stop-color="#16213e"/><stop offset="100%" stop-color="#0d1324"/></radialGradient>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+    <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.45"/></filter>
+</defs>
+<rect width="1010" height="230" rx="28" fill="url(#bg)"/>
+<path d="M127.2 46.1 A 70 70 0 0 1 175.6 150.0" fill="none" stroke="#8b5cf6" stroke-width="12" stroke-linecap="round"/>
+<path d="M173.0 154.1 L192.5 144.7 L168.2 135.4 z" fill="#8b5cf6"/>
+<path d="M168.6 160.0 A 70 70 0 0 1 54.4 150.0" fill="none" stroke="#0ea5e9" stroke-width="12" stroke-linecap="round"/>
+<path d="M52.1 145.7 L50.5 167.2 L70.7 150.9 z" fill="#0ea5e9"/>
+<path d="M49.2 138.9 A 70 70 0 0 1 115.0 45.0" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linecap="round"/>
+<path d="M119.9 45.2 L102.0 33.0 L106.1 58.7 z" fill="#f59e0b"/>
+<circle cx="178.4" cy="85.4" r="9" fill="#0d1324" stroke="#c4b5fd" stroke-width="4"/>
+<circle cx="108.9" cy="184.7" r="9" fill="#0d1324" stroke="#7dd3fc" stroke-width="4"/>
+<circle cx="57.7" cy="74.8" r="9" fill="#0d1324" stroke="#fcd34d" stroke-width="4"/>
+<circle cx="115" cy="115" r="22" fill="#111a30" stroke="#334155" stroke-width="2"/>
+<text x="115" y="122" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="20" font-weight="800" fill="#e2e8f0" text-anchor="middle" >ro</text>
+<text x="228" y="112" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="64" font-weight="800" fill="#f8fafc">Research<tspan fill="#38bdf8">Orchestra</tspan></text>
+<text x="232" y="156" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="22" font-weight="500" fill="#cbd5e1" text-anchor="start" >Iterative, provenance-tracked research with Claude Code</text>
+<text x="232" y="188" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="17" font-weight="normal" fill="#94a3b8" text-anchor="start" >NanoResearch for experiments · PaperOrchestra for manuscripts · evidence in between</text>
+</svg>

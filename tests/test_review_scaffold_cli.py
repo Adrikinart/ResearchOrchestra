@@ -135,3 +135,47 @@ def test_analysis_task_rejects_untraceable_numbers(study):
     t2 = study.task(t.id)
     assert t2.status == "failed_validation"
     assert complete_task(study, t.id)["passed"]
+
+
+def test_ideation_packet_carries_topic_and_creates_workspace(study, tmp_path):
+    from researchorchestra.adapters.nanoresearch import prepare_stage
+    from researchorchestra.research import add_question
+
+    add_question(study, "Do JEPA features improve scanpath prediction? (test topic)")
+    ws = tmp_path / "nr-ws" / "topic-a"
+    t = prepare_stage(study, "ideation", ws)
+    assert ws.is_dir() and t.related["topic"].startswith("Do JEPA features")
+    md = (study.tasks_dir / t.id / "TASK.md").read_text()
+    assert "Research topic (from the study, use verbatim): Do JEPA features" in md
+    with pytest.raises(ROError):
+        prepare_stage(study, "planning", tmp_path / "missing-ws")
+
+
+def test_doctor_reports_service_env_names_never_values(study, monkeypatch):
+    from researchorchestra.status import doctor
+
+    monkeypatch.setenv("SEMANTIC_SCHOLAR_API_KEY", "s2-secret-value-123")
+    rep = doctor(study)
+    chk = next(c for c in rep["checks"] if c["check"].startswith("external-service"))
+    assert "SEMANTIC_SCHOLAR_API_KEY" in chk["detail"]["set"]
+    assert "s2-secret-value-123" not in json.dumps(rep)
+
+
+@pytest.mark.upstream
+def test_write_packet_states_external_service_policy(po_study):
+    from conftest import setup_toy
+    from researchorchestra.adapters.paperorchestra import export
+    from researchorchestra.evidence import freeze
+
+    exp = setup_toy(po_study)
+    execute_experiment(po_study, exp)
+    snap, _ = freeze(po_study, [exp])
+    _, _, rep = export(po_study, snap.id)
+    md = (po_study.tasks_dir / rep["task"] / "TASK.md").read_text()
+    assert "PaperBanana is not approved" in md and "SEMANTIC_SCHOLAR_API_KEY" in md
+    assert "never let an image model draw numbers" in md
+
+
+def test_cli_version_flag():
+    r = subprocess.run([*RO, "--version"], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == __import__("researchorchestra").__version__

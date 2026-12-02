@@ -871,8 +871,12 @@ def _latest_import(study: Study, ws: Path) -> dict[str, Any] | None:
     return max(mine, key=lambda m: m["imported_at"]) if mine else None
 
 
-def prepare_stage(study: Study, stage: str, workspace: Path) -> AgentTask:
-    """Prepare an agent task packet for a Claude-mediated NanoResearch stage (never runs it)."""
+def prepare_stage(study: Study, stage: str, workspace: Path, topic: str | None = None) -> AgentTask:
+    """Prepare an agent task packet for a Claude-mediated NanoResearch stage (never runs it).
+
+    For ``ideation`` the explicitly given workspace directory is created if missing and the research
+    topic defaults to the study's most recent research question.
+    """
     stage = stage.strip().lower()
     if stage == "execution":
         raise IncompatibleUpstreamError(
@@ -888,6 +892,16 @@ def prepare_stage(study: Study, stage: str, workspace: Path) -> AgentTask:
         raise ROError("the NanoResearch integration is disabled", hint="set integrations.nanoresearch_enabled: true")
     ws = Path(workspace).expanduser().resolve()
     cmd, out_rel, needed, focus = STAGE_TASKS[stage]
+    if stage == "ideation":
+        if topic is None:
+            qs = study.questions()
+            if not qs:
+                raise ROError("the ideation stage needs a research topic",
+                              hint="pass --topic or record one with `ro question add --text ...`")
+            topic = qs[-1].text
+        ws.mkdir(parents=True, exist_ok=True)
+    elif not ws.is_dir():
+        raise ROError(f"NanoResearch workspace {ws} does not exist", hint="run the ideation stage first")
     try:
         survey = str(json.loads((ws / "manifest.json").read_bytes()).get("paper_mode") or "").startswith("survey")
     except (OSError, ValueError, AttributeError):
@@ -905,6 +919,8 @@ def prepare_stage(study: Study, stage: str, workspace: Path) -> AgentTask:
               for r in needed]
     related: dict[str, Any] = {"workspace": str(ws), "stage": stage, "output": str(ws / out_rel),
                                "kind": ARTIFACTS[out_rel], "nanoresearch_revision": NR_REVISION}
+    if topic:
+        related["topic"] = topic
     if stage == "analysis":
         imp = _latest_import(study, ws)
         if imp is None:
@@ -944,7 +960,11 @@ def prepare_stage(study: Study, stage: str, workspace: Path) -> AgentTask:
         recovery=["fix the output and re-run `ro task complete`"] + ([] if vendored else [
             "the vendored NanoResearch reference files are missing in this study: run `ro integrations install` "
             "(after `ro upstream sync nanoresearch`)"]),
-        body=f"## NanoResearch stage `{stage}`\n\nLoad `{instr}` and treat `$ARGUMENTS` as `{ws}`. {focus}\n")
+        body=(f"## NanoResearch stage `{stage}`\n\nLoad `{instr}` and treat `$ARGUMENTS` as `{ws}`. {focus}\n"
+              + (f"\nResearch topic (from the study, use verbatim): {topic}\n\nThe workspace directory already "
+                 "exists; create its subdirectories and manifest.json there as the command describes "
+                 "(Workspace Setup steps 1-2, with this path instead of ~/.nanoresearch).\n"
+                 if stage == "ideation" else "")))
 
 
 def _validate_stage_output(study: Study, task: AgentTask) -> dict[str, Any]:

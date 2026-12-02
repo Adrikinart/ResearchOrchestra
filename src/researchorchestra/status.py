@@ -9,6 +9,7 @@ directories, marks stale work, and lists the next valid actions.
 from __future__ import annotations
 
 import shutil
+from pathlib import Path
 from typing import Any
 
 from researchorchestra.errors import ROError
@@ -102,7 +103,10 @@ def next_actions(study: Study, s: dict) -> list[str]:
     for e in s["experiments"]:
         runs = e["runs"]
         todo = {k: v for k, v in runs.items() if k in ("pending", "stale", "failed")}
-        if e["status"] == "needs_definition":
+        if e.get("origin") == "nanoresearch_import" and (todo or e["status"] == "needs_definition"):
+            acts.append(f"{e['id']} is an imported NanoResearch plan (never executed by ro): write a runnable "
+                        f"definition from it with `/research-plan` (ro task prepare plan <question-id>)")
+        elif e["status"] == "needs_definition":
             acts.append(f"complete the definition of {e['id']}")
         elif todo:
             acts.append(f"`ro run {e['id']}` ({', '.join(f'{v} {k}' for k, v in todo.items())})")
@@ -293,6 +297,29 @@ def doctor(study: Study | None) -> dict[str, Any]:
                               "detail": None if probe.returncode == 0 else
                               "install with `uv sync --extra paperorchestra` (needed by outline validation and "
                               "citation title matching during the writing handoff)"})
+    import os as _os
+
+    from researchorchestra.adapters.paperorchestra import SERVICE_ENV
+
+    set_names = [k for k in SERVICE_ENV if _os.environ.get(k)]
+    rep["checks"].append({"check": "external-service environment variables visible to this shell (names only)",
+                          "ok": True, "warning": "SEMANTIC_SCHOLAR_API_KEY" not in set_names,
+                          "detail": {"set": set_names, "unset": [k for k in SERVICE_ENV if k not in set_names]},
+                          "note": "launch `claude` from a shell where these are exported; values are never printed"})
+    if study is not None and study.config.manuscript.figure_backend == "paperbanana":
+        import subprocess as _sp2
+
+        paid = [x.lower() for x in study.config.budget.paid_services]
+        rep["checks"].append({"check": "PaperBanana approved in budget.paid_services", "ok": "paperbanana" in paid,
+                              "detail": None if "paperbanana" in paid else
+                              "add paperbanana to budget.paid_services and record `ro decide budget ...`"})
+        script = study.root / ".claude/skills/plotting-agent/scripts/paperbanana_render.py"
+        py = study.config.manuscript.paperbanana_python or study.config.execution.python
+        if script.exists():
+            r = _sp2.run([py, str(script), "--check-backend"], capture_output=True, text=True, timeout=120)
+            rep["checks"].append({"check": f"PaperBanana backend (`{Path(py).name} paperbanana_render.py "
+                                           "--check-backend`)", "ok": r.returncode == 0,
+                                  "detail": (r.stdout + r.stderr).strip()[-400:]})
     latexmk = shutil.which("latexmk")
     rep["checks"].append({"check": "latexmk available (PDF compilation)", "ok": bool(latexmk), "detail": latexmk})
     rep["ok"] = all(c["ok"] for c in rep["checks"]) and all(u.get("ok") for u in rep["upstream"].values())

@@ -58,12 +58,16 @@ class _Ctx:
 CTX = _Ctx()
 
 
-@app.callback()
-def _main(study: Path = typer.Option(None, "--study", "-C", help="Study root (default: search upward from cwd)."),
-          version: bool = typer.Option(False, "--version", help="Show version and exit.")) -> None:
-    if version:
+def _version(value: bool) -> None:
+    if value:
         typer.echo(__version__)
         raise typer.Exit(0)
+
+
+@app.callback()
+def _main(study: Path = typer.Option(None, "--study", "-C", help="Study root (default: search upward from cwd)."),
+          version: bool = typer.Option(False, "--version", callback=_version, is_eager=True,
+                                       help="Show version and exit.")) -> None:
     CTX.study_path = study
 
 
@@ -573,12 +577,14 @@ def nr_import(workspace: Path = typer.Argument(..., exists=True, file_okay=False
 
 @nr_app.command("prepare")
 def nr_prepare(stage: str = typer.Argument(..., help="ideation | planning | coding | analysis"),
-               workspace: Path = typer.Option(..., "--workspace", exists=True, file_okay=False),
+               workspace: Path = typer.Option(..., "--workspace", file_okay=False,
+                                              help="Explicit NanoResearch workspace (created for ideation)"),
+               topic: str = typer.Option(None, "--topic", help="Ideation topic (default: latest research question)"),
                as_json: bool = JsonOpt) -> None:
     """Prepare a task packet for a Claude-mediated NanoResearch stage (does NOT run it)."""
     from researchorchestra.adapters.nanoresearch import prepare_stage
 
-    t = prepare_stage(_study(), stage, workspace)
+    t = prepare_stage(_study(), stage, workspace, topic)
     _emit(t.model_dump(mode="json"), as_json,
           f"prepared task {t.id} [{t.status}] for NanoResearch {stage}; follow .researchorchestra/tasks/{t.id}/TASK.md")
 

@@ -632,7 +632,8 @@ def experiment_summary(study: Study, defn: ExperimentDefinition) -> dict:
     counts: dict[str, int] = {}
     for p in plans:
         counts[p.status] = counts.get(p.status, 0) + 1
-    return {"id": defn.id, "title": defn.title, "status": defn.status, "runs": counts, "total_runs": len(plans)}
+    return {"id": defn.id, "title": defn.title, "status": defn.status, "runs": counts, "total_runs": len(plans),
+            "origin": (defn.origin or {}).get("kind", "manual")}
 
 
 def default_python() -> str:

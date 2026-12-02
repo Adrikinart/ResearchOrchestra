@@ -38,7 +38,7 @@ STUDY_DIRS = [
     "manuscript", "reviews/findings", "reviews/proposals", "reviews/decisions", "reviews/incoming",
 ]
 SKILLS = ["research-init", "research-plan", "research-implement", "research-experiment", "research-analyze",
-          "research-export", "research-write", "research-review", "research-status"]
+          "research-export", "research-write", "research-review", "research-status", "research-task"]
 AGENTS = ["orchestrator", "experiment-engineer", "methodology-reviewer", "manuscript-reviewer"]
 IMPORT_BEGIN = "<!-- researchorchestra:begin -->"
 IMPORT_END = "<!-- researchorchestra:end -->"

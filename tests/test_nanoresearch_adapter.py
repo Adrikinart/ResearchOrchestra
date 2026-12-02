@@ -332,7 +332,7 @@ def test_prepare_planning_in_survey_mode_expects_survey_blueprint(study, tmp_pat
 
 
 def test_prepare_stage_pins_vendored_command_file(po_study, tmp_path):
-    task = prepare_stage(po_study, "ideation", tmp_path / "fresh-workspace")
+    task = prepare_stage(po_study, "ideation", tmp_path / "fresh-workspace", topic="constructed test topic")
     instr = task.instructions[0]
     vendored = po_study.root / instr.path
     assert vendored.is_file() and instr.sha256 == sha256_file(vendored) and instr.revision == NR_REVISION

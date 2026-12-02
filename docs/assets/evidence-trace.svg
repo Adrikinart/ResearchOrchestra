@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="468" viewBox="0 0 1580 468">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+  <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#4ade80"/></marker>
+  <marker id="arra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#fcd34d"/></marker>
+  <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+    <stop offset="0%" stop-color="#16213e"/><stop offset="100%" stop-color="#0d1324"/></radialGradient>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+    <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.45"/></filter>
+</defs>
+<rect width="1580" height="468" rx="22" fill="url(#bg)"/>
+<text x="48" y="62" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="28" font-weight="800" fill="#f8fafc" text-anchor="start" >Every number is traceable</text>
+<text x="48" y="92" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="normal" fill="#94a3b8" text-anchor="start" >One real value from the CPU demo, followed from the raw run output to the audited sentence in the live-written draft.</text>
+<g filter="url(#sh)"><rect x="48" y="132" width="230" height="236" rx="16" fill="#0f172a" stroke="#0ea5e9" stroke-width="1.6"/></g>
+<rect x="48" y="132" width="230" height="44" rx="16" fill="#0ea5e9" fill-opacity="0.18"/>
+<text x="64" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#f8fafc" text-anchor="start" >1. Run output</text>
+<text x="64" y="208" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >results/exp-001/ridge-s0/…</text>
+<text x="64" y="242" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >outputs/metrics.json</text>
+<text x="64" y="276" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >sha256 8af4950e…</text>
+<text x="64" y="310" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >/metrics/0/value</text>
+<text x="64" y="344" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#fcd34d" text-anchor="start" >= 1.7106098958764724</text>
+<line x1="280" y1="250.0" x2="298" y2="250.0" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr)"/>
+<g filter="url(#sh)"><rect x="301" y="132" width="230" height="236" rx="16" fill="#0f172a" stroke="#0ea5e9" stroke-width="1.6"/></g>
+<rect x="301" y="132" width="230" height="44" rx="16" fill="#0ea5e9" fill-opacity="0.18"/>
+<text x="317" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#f8fafc" text-anchor="start" >2. MetricRecord</text>
+<text x="317" y="208" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >m:exp-001.ridge.s0.a1:test_mse</text>
+<text x="317" y="242" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >units: squared target units</text>
+<text x="317" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >split: test · n = 500</text>
+<text x="317" y="310" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >CI: percentile bootstrap</text>
+<text x="317" y="344" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#fcd34d" text-anchor="start" >source: path+sha256+pointer</text>
+<line x1="533" y1="250.0" x2="551" y2="250.0" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr)"/>
+<g filter="url(#sh)"><rect x="554" y="132" width="230" height="236" rx="16" fill="#0f172a" stroke="#0ea5e9" stroke-width="1.6"/></g>
+<rect x="554" y="132" width="230" height="44" rx="16" fill="#0ea5e9" fill-opacity="0.18"/>
+<text x="570" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#f8fafc" text-anchor="start" >3. Snapshot ev-0001</text>
+<text x="570" y="208" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >agg:…:ridge:test_mse:mean</text>
+<text x="570" y="242" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >raw 1.7292793521374394</text>
+<text x="570" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >SD 0.0177 (across seeds)</text>
+<text x="570" y="310" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >tables/exp-001_main.csv</text>
+<text x="570" y="344" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#fcd34d" text-anchor="start" >MANIFEST.json hashed</text>
+<line x1="786" y1="250.0" x2="804" y2="250.0" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr)"/>
+<g filter="url(#sh)"><rect x="807" y="132" width="230" height="236" rx="16" fill="#0f172a" stroke="#f472b6" stroke-width="1.6"/></g>
+<rect x="807" y="132" width="230" height="44" rx="16" fill="#f472b6" fill-opacity="0.18"/>
+<text x="823" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#f8fafc" text-anchor="start" >4. Experimental log</text>
+<text x="823" y="208" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >inputs/experimental_log.md</text>
+<text x="823" y="242" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >line 21 shows 1.729</text>
+<text x="823" y="276" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >&lt;!-- src: tables/… --&gt;</text>
+<text x="823" y="310" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >cell_map.json → record,</text>
+<text x="823" y="344" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#fcd34d" text-anchor="start" >pointer, raw artifact</text>
+<line x1="1039" y1="250.0" x2="1057" y2="250.0" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr)"/>
+<g filter="url(#sh)"><rect x="1060" y="132" width="230" height="236" rx="16" fill="#0f172a" stroke="#8b5cf6" stroke-width="1.6"/></g>
+<rect x="1060" y="132" width="230" height="44" rx="16" fill="#8b5cf6" fill-opacity="0.18"/>
+<text x="1076" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#f8fafc" text-anchor="start" >5. Manuscript claim</text>
+<text x="1076" y="208" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >final/paper.tex</text>
+<text x="1076" y="242" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >“… was 1.729 with weight</text>
+<text x="1076" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >decay and 1.777 without it.”</text>
+<text x="1076" y="310" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >% ro-claim: C001</text>
+<text x="1076" y="344" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#fcd34d" text-anchor="start" >claims.yaml → evidence cells</text>
+<line x1="1292" y1="250.0" x2="1310" y2="250.0" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr)"/>
+<g filter="url(#sh)"><rect x="1313" y="132" width="230" height="236" rx="16" fill="#0f172a" stroke="#4ade80" stroke-width="1.6"/></g>
+<rect x="1313" y="132" width="230" height="44" rx="16" fill="#4ade80" fill-opacity="0.18"/>
+<text x="1329" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#f8fafc" text-anchor="start" >6. ro audit claims</text>
+<text x="1329" y="208" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >C001 [headline]</text>
+<text x="1329" y="242" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >deterministic: consistent</text>
+<text x="1329" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#e2e8f0" text-anchor="start" >semantic: needs your</text>
+<text x="1329" y="310" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', SFMono-Regular, monospace" font-size="12" font-weight="500" fill="#e2e8f0" text-anchor="start" >recorded review (R8)</text>
+<text x="1329" y="344" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13" font-weight="500" fill="#fcd34d" text-anchor="start" >release gate: per condition</text>
+<text x="48" y="412" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13.5" font-weight="normal" fill="#94a3b8" text-anchor="start" >Rounding happens only in rendered views (round-half-up of the shortest repr, declared decimals per metric). Raw values are never overwritten.</text>
+<text x="48" y="436" font-family="Inter, 'Segoe UI', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="13.5" font-weight="normal" fill="#94a3b8" text-anchor="start" >Change the code, config, data split or protocol and the run, the snapshot and the manuscript built on it are flagged stale — history stays inspectable.</text>
+</svg>

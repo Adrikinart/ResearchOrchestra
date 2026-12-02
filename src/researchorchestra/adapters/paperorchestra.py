@@ -689,6 +689,50 @@ def export(study: Study, snapshot_id: str, *, title: str | None = None) -> tuple
 # ======================================================================= handoff
 
 
+SERVICE_ENV = {
+    "SEMANTIC_SCHOLAR_API_KEY": "Semantic Scholar key (raises the rate limit; sent as x-api-key by s2_search.py)",
+    "PAPER_ORCHESTRA_MAILTO": "contact e-mail for Crossref/OpenAlex polite pools (or CROSSREF_MAILTO / OPENALEX_MAILTO)",
+    "EXA_API_KEY": "optional Exa search backend (paid)",
+    "TAVILY_API_KEY": "optional Tavily search backend (paid)",
+    "SERPLY_API_KEY": "optional Serply search backend (paid)",
+    "KEENABLE_API_KEY": "optional keyed Keenable backend (keyless mode needs no key)",
+    "PAPERBANANA_PATH": "PaperBanana checkout used by plotting-agent/scripts/paperbanana_render.py",
+}
+SEARCH_BACKENDS = {"exa": "exa_search.py", "tavily": "tavily_search.py", "serply": "serply_search.py",
+                   "keenable": "keenable_search.py"}
+
+
+def external_services_text(study: Study) -> str:
+    """Packet section stating which external services the writer may use (decided by the study budget)."""
+    b, m = study.config.budget, study.config.manuscript
+    paid = [x.lower() for x in b.paid_services]
+    search = [k for k in SEARCH_BACKENDS if k in paid]
+    pb = m.figure_backend == "paperbanana" and "paperbanana" in paid
+    py = m.paperbanana_python or "<python with PaperBanana requirements>"
+    lines = [
+        "## External services (decided by the study budget; see researchorchestra.yaml)",
+        "",
+        "- Citation verification uses Semantic Scholar, Crossref and OpenAlex as the literature-review skill "
+        "describes. If `SEMANTIC_SCHOLAR_API_KEY` is set in this session's environment the scripts send it; "
+        "otherwise keep to <= 1 request/s and back off on HTTP 429. Never cite a paper that failed verification.",
+        "- Web search: the host WebSearch tool. Optional search backends allowed by the budget: "
+        + (", ".join(f"{k} (`skills/literature-review-agent/scripts/{SEARCH_BACKENDS[k]}`)" for k in search)
+           or "none (do not use Exa/Tavily/Serply/keyed Keenable)") + ".",
+    ]
+    if pb:
+        lines.append(
+            f"- Conceptual diagrams: PaperBanana is approved. Check it first with `{py} "
+            ".claude/skills/plotting-agent/scripts/paperbanana_render.py --check-backend` (needs `PAPERBANANA_PATH`). "
+            "Use it only with `--task diagram`; it sends idea/log text to the configured model provider.")
+    else:
+        lines.append("- Conceptual diagrams: PaperBanana is not approved for this study "
+                     f"(figure_backend={m.figure_backend}, paid_services={paid or 'none'}); use the plotting "
+                     "skill's matplotlib/diagram fallback.")
+    lines.append("- Data figures (anything showing measured values) must reuse the snapshot figures in "
+                 "`inputs/figures/` or be rendered from recorded values; never let an image model draw numbers.")
+    return "\n".join(lines)
+
+
 def prepare_write_task(study: Study, ms_id: str):
     mdir = study.manuscript_dir(ms_id)
     em = read_json(mdir / "ro" / "export_manifest.json")
@@ -724,6 +768,7 @@ def prepare_write_task(study: Study, ms_id: str):
         TaskOutput(path=f"{mrel}/ro/claims.yaml",
                    description="ResearchOrchestra claim registry (see handoff-protocol.md); headline claims flagged"),
     ]
+    services = external_services_text(study)
     body = f"""## How to run this stage
 
 1. Load `{skill_rel}` and follow it with `workspace/` = `{ws_rel}`. {SKILLS_ROOT_NOTE}
@@ -741,6 +786,8 @@ def prepare_write_task(study: Study, ms_id: str):
    Record every claim in `{mrel}/ro/claims.yaml` with its evidence cells (format in
    `.researchorchestra/reference/handoff-protocol.md`). Mark the main results as `headline: true`.
 7. Compile with `latexmk -pdf` in `{ws_rel}/final` if LaTeX is available.
+
+{services}
 """
     return create_task(
         study, kind="paperorchestra.write", title=f"Write manuscript {ms_id} with PaperOrchestra from {snap_id}",

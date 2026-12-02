@@ -10,7 +10,7 @@ ro init ~/studies/gaze-jepa --profile vision-attention --python ~/miniconda3/env
 cd ~/studies/gaze-jepa
 ro doctor
 ```
-This creates the study layout, a short `CLAUDE.md`, nine `research-*` skills, four roles
+This creates the study layout, a short `CLAUDE.md`, ten `research-*` skills, four roles
 (`orchestrator`, `experiment-engineer`, `methodology-reviewer`, `manuscript-reviewer`), references in
 `.researchorchestra/reference/`, and pinned PaperOrchestra skills plus NanoResearch reference files.
 It also records the default budget as the initial decision. Existing `CLAUDE.md`, skills, agents and

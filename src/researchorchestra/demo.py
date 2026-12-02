@@ -226,9 +226,11 @@ def check_demo(path: Path) -> dict[str, Any]:
     chk("PaperOrchestra skills installed project-locally at the locked commit",
         vj["commit"] == lock["upstreams"]["paperorchestra"]["commit"]
         and (path / ".claude/skills/paper-orchestra/SKILL.md").exists() and (path / ".claude/skills/shared").is_dir())
-    chk("9 ResearchOrchestra skills and 4 roles present",
-        len(list((path / ".claude/skills").glob("research-*/SKILL.md"))) == 9
-        and len(list((path / ".claude/agents").glob("*.md"))) == 4)
+    from researchorchestra.scaffold import AGENTS, SKILLS
+
+    chk(f"{len(SKILLS)} ResearchOrchestra skills and {len(AGENTS)} roles present",
+        len(list((path / ".claude/skills").glob("research-*/SKILL.md"))) == len(SKILLS)
+        and len(list((path / ".claude/agents").glob("*.md"))) == len(AGENTS))
     defn = study.definition("exp-001")
     atts = study.attempts("exp-001")
     chk("six fresh CPU attempts succeeded with full provenance",

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 uv sync --locked
-uv run ruff check src tests
+uv run ruff check src tests scripts
 uv run ro upstream sync            # no-op when checkouts are already at the locked commits
 uv run ro upstream status
 echo "== level 1: offline core tests (no upstream scripts, no upstream fixtures)"

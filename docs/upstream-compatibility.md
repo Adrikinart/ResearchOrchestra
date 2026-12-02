@@ -57,6 +57,20 @@ Both pins passed all checks when recorded (21/21 NanoResearch, 24/24 PaperOrches
   gates are retained as raw reports only. Release readiness is decided by ResearchOrchestra's
   per-condition gate (`ro audit release`).
 
+### External services read by the pinned scripts (verified in source)
+| Variable | Read by | Purpose |
+| --- | --- | --- |
+| `SEMANTIC_SCHOLAR_API_KEY` | `literature-review-agent/scripts/s2_search.py` | sent as `x-api-key`; higher rate limit (keyless works at ≤ 1 QPS) |
+| `PAPER_ORCHESTRA_MAILTO`, `CROSSREF_MAILTO`, `OPENALEX_MAILTO` | `crossref_client.py`, `openalex_client.py` | polite-pool contact e-mail |
+| `EXA_API_KEY`, `TAVILY_API_KEY`, `SERPLY_API_KEY`, `KEENABLE_API_KEY` | `exa_search.py`, `tavily_search.py`, `serply_search.py`, `keenable_search.py` | optional Phase-1 search backends |
+| `PAPERBANANA_PATH`, `PAPERBANANA_MAIN_MODEL`, `PAPERBANANA_IMAGE_MODEL` | `plotting-agent/scripts/paperbanana_render.py` | optional PaperBanana backbone; the wrapper inserts `PAPERBANANA_PATH` into `sys.path`, so it must run with PaperBanana's Python 3.12 requirements; `--check-backend` exits 0 when ready, 2 when not configured |
+
+ResearchOrchestra policy on top of these: paid or LLM-backed services (PaperBanana, Exa, Tavily,
+Serply, keyed Keenable) may be used only if listed in `budget.paid_services` (a recorded budget
+decision); the writing packet states the allowed set; PaperBanana is limited to conceptual diagrams
+(`--task diagram`) because data figures must be rendered from recorded values. `ro doctor` reports
+which variable *names* are set and runs `--check-backend` when `manuscript.figure_backend: paperbanana`.
+
 ### Skill precedence and installation
 Studies receive complete copies of `skills/{paper-orchestra, outline-agent, plotting-agent,
 literature-review-agent, section-writing-agent, content-refinement-agent, claim-evidence-audit,

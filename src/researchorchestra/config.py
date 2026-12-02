@@ -61,7 +61,10 @@ class BudgetSection(_M):
     max_run_timeout_seconds: int = 300
     max_runs_per_experiment: int = 12
     allow_network_downloads: bool = False
-    paid_services: list[str] = Field(default_factory=list)
+    paid_services: list[str] = Field(
+        default_factory=list,
+        description="External paid or LLM-backed services agents may call, e.g. paperbanana, exa, tavily, serply. "
+                    "Anything not listed must not be used. Changing it is a budget decision.")
 
 
 class PolicySection(_M):
@@ -89,6 +92,13 @@ class ManuscriptSection(_M):
     default_profile: Literal["internal-draft"] = "internal-draft"
     target_pages_internal: int = 8
     literature_cutoff_date: str | None = None
+    figure_backend: Literal["matplotlib", "paperbanana"] = Field(
+        default="matplotlib",
+        description="Conceptual-diagram backend for the PaperOrchestra plotting step. Data figures are always "
+                    "rendered from recorded values by evidence-snapshot scripts. 'paperbanana' also requires "
+                    "'paperbanana' in budget.paid_services and PAPERBANANA_PATH in the Claude session environment.")
+    paperbanana_python: str | None = Field(
+        default=None, description="Interpreter with PaperBanana's requirements installed (Python 3.12)")
 
 
 class ReleaseSection(_M):
