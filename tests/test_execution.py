@@ -232,3 +232,27 @@ def test_grouping_constraint_violation_blocks_execution(study):
     register_dataset(study, "toy-data", ["data/toy.csv"], "synthetic", "toy", split_manifest="data/toy_splits.json")
     with pytest.raises(PolicyViolation, match="subject_id=s2"):
         execute_experiment(study, exp)
+
+
+def test_preflight_and_status_require_the_experiment_code(study):
+    from researchorchestra.runs import preflight
+    from researchorchestra.status import project_status
+
+    exp = setup_toy(study)
+    (study.root / "src" / "toy.py").unlink()
+    probs = " ".join(preflight(study, study.definition(exp)))
+    assert "src/toy.py does not exist" in probs and f"/research-implement {exp}" in probs
+    acts = " ".join(project_status(study)["next_actions"])
+    assert f"{exp} has no code yet" in acts and f"`ro run {exp}`" not in acts
+
+
+def test_implement_packet_names_entry_point_and_keeps_code_in_the_study(study):
+    from researchorchestra.research_tasks import prepare
+
+    exp = setup_toy(study)
+    t = prepare(study, "implement", exp)
+    outs = {o.path for o in t.expected_outputs}
+    assert {"src", "src/toy.py", "configs/toy.yaml"} <= outs
+    text = " ".join(t.constraints)
+    assert "src/toy.py" in text and "NanoResearch workspace" in text and "SLURM" in text
+    assert any(i.path.endswith("data-contracts.md") for i in t.instructions)

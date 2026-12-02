@@ -27,7 +27,8 @@ def add_question(study: Study, text: str, motivation: str = "", scope: str = "",
 
 def add_hypothesis(study: Study, statement: str, question_id: str | None = None, rationale: str = "",
                    predictions: list[str] | None = None, exploratory: bool = False,
-                   origin: dict | None = None, upstream_metadata: dict | None = None) -> Hypothesis:
+                   origin: dict | None = None, upstream_metadata: dict | None = None,
+                   status: str = "active") -> Hypothesis:
     if question_id:
         study.question(question_id)
     with study.state.transaction("ro hypothesis add", "add hypothesis") as st:
@@ -35,7 +36,7 @@ def add_hypothesis(study: Study, statement: str, question_id: str | None = None,
         h = Hypothesis(id=hid, question_id=question_id, statement=statement, rationale=rationale,
                        predictions=predictions or [], analysis_kind="exploratory" if exploratory else "confirmatory",
                        created_at=utcnow(), origin=origin or {"kind": "manual"},
-                       upstream_metadata=upstream_metadata)
+                       upstream_metadata=upstream_metadata, status=status)
         study.save_yaml(study.p("research") / "hypotheses" / f"{hid}.yaml", h)
     return h
 

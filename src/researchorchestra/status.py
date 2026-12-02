@@ -14,7 +14,7 @@ from typing import Any
 from researchorchestra.errors import ROError
 from researchorchestra.evidence import snapshot_freshness, verify_snapshot
 from researchorchestra.project import Study
-from researchorchestra.runs import experiment_summary, plan_runs, reconcile, stale_reason
+from researchorchestra.runs import experiment_summary, missing_code, plan_runs, reconcile, stale_reason
 from researchorchestra.state import StageItem
 from researchorchestra.upstream import verify_study_install
 from researchorchestra.util import make_writable, read_json, sha256_file, utcnow
@@ -87,6 +87,29 @@ def project_status(study: Study) -> dict[str, Any]:
     return status
 
 
+def _nanoresearch_chain_actions(study: Study, s: dict) -> list[str]:
+    """Suggest the next Claude-mediated NanoResearch step per workspace (ideation -> planning -> import)."""
+    stages: dict[str, dict[str, str]] = {}
+    for t in s["tasks"]:
+        if t["kind"].startswith("nanoresearch.") and t["status"] in ("completed", "awaiting_agent", "failed_validation"):
+            rel = study.task(t["id"]).related
+            if rel.get("workspace") and rel.get("stage"):
+                stages.setdefault(rel["workspace"], {})[rel["stage"]] = t["status"]
+    if not stages:
+        return []
+    imported = {read_json(p).get("source_workspace")
+                for p in (study.ro_dir / "imports" / "nanoresearch").glob("*/*/import_manifest.json")}
+    acts = []
+    for ws, done in stages.items():
+        if done.get("ideation") == "completed" and "planning" not in done:
+            acts.append(f"NanoResearch ideation is done: `ro nanoresearch prepare planning --workspace {ws}`, "
+                        "then `/research-task <new task id>` in Claude Code")
+        if done.get("planning") == "completed" and ws not in imported:
+            acts.append(f"NanoResearch planning is done: `ro nanoresearch import {ws}` "
+                        "(records the blueprint with provenance; nothing is executed)")
+    return acts
+
+
 def next_actions(study: Study, s: dict) -> list[str]:
     acts: list[str] = []
     if s["uncommitted_journal_entries"]:
@@ -95,18 +118,26 @@ def next_actions(study: Study, s: dict) -> list[str]:
         if t["status"] in ("awaiting_agent", "failed_validation"):
             acts.append(f"agent task {t['id']} ({t['kind']}) is {t['status']}: follow {t['packet']}, "
                         f"then `ro task complete {t['id']}`")
+    acts += _nanoresearch_chain_actions(study, s)
     snapped = set()
     for sn in s["snapshots"]:
         if sn["current"]:
             snapped |= set(sn["experiments"])
+    derived = {(d.origin or {}).get("derived_from") for d in study.definitions()}
     for e in s["experiments"]:
         runs = e["runs"]
         todo = {k: v for k, v in runs.items() if k in ("pending", "stale", "failed")}
+        if e.get("origin") == "nanoresearch_import" and e["id"] in derived:
+            continue  # a runnable definition was derived from this imported plan
         if e.get("origin") == "nanoresearch_import" and (todo or e["status"] == "needs_definition"):
             acts.append(f"{e['id']} is an imported NanoResearch plan (never executed by ro): write a runnable "
                         f"definition from it with `/research-plan` (ro task prepare plan <question-id>)")
         elif e["status"] == "needs_definition":
             acts.append(f"complete the definition of {e['id']}")
+        elif todo and missing_code(study, study.definition(e["id"])):
+            acts.append(f"{e['id']} has no code yet ({', '.join(missing_code(study, study.definition(e['id'])))} "
+                        f"missing): `ro task prepare implement {e['id']}`, then `/research-implement {e['id']}` "
+                        "in Claude Code")
         elif todo:
             acts.append(f"`ro run {e['id']}` ({', '.join(f'{v} {k}' for k, v in todo.items())})")
         elif runs.get("done") == e["total_runs"] and e["id"] not in snapped:

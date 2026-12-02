@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from researchorchestra.claims import extract_numbers, number_matches
 from researchorchestra.errors import ROError
 from researchorchestra.project import Study
-from researchorchestra.runs import preflight
+from researchorchestra.runs import command_scripts, preflight
 from researchorchestra.schemas.records import ExperimentDefinition, ReviewFinding, TaskInstruction, TaskOutput
 from researchorchestra.tasks import create_task, ref, register_validator
 from researchorchestra.util import read_json, read_structured, utcnow
@@ -26,25 +26,49 @@ def prepare(study: Study, kind: str, target: str | None = None) -> Any:
             raise ROError("plan needs a question id (e.g. q-001)")
         q = study.question(target)
         out = f"{study.config.paths.experiments}/_drafts/{q.id}-definition.yaml"
+        inputs = [ref(study, f"{study.config.paths.research}/questions/{q.id}.yaml", "research question")]
+        instructions = [TaskInstruction(path=".claude/skills/research-plan/SKILL.md",
+                                        description="ResearchOrchestra planning skill")]
+        constraints = ["Declare protected splits, model-selection split, seeds and resource limits within budget.",
+                       "Do not run experiments in this stage."]
+        related: dict[str, Any] = {"question": q.id, "draft": out}
+        imported = imported_plans_for_question(study, q.id)
+        if imported:
+            d = imported[0]
+            inputs += [ref(study, study.rel(study.definition_path(d.id)), "imported NanoResearch plan (not runnable)"),
+                       ref(study, d.protocol.path, "protocol generated from the NanoResearch blueprint")]
+            if d.origin.get("blueprint"):
+                inputs.append(ref(study, d.origin["blueprint"], "preserved NanoResearch blueprint (byte-identical)"))
+            constraints = [
+                f"An imported NanoResearch plan exists: {d.id} (hypothesis {d.hypothesis_id}). Translate it into a "
+                f"runnable definition: set `hypothesis_id: {d.hypothesis_id}` and keep its dataset, conditions, "
+                "metrics, seeds and planned limitations unless they break the budget (say what you changed and why "
+                "in the protocol). Do not re-plan and do not add hypotheses.",
+                f"Set `origin: {{kind: manual, derived_from: {d.id}}}` in the draft so the imported plan is linked.",
+                "If the plan needs more runs than budget.max_runs_per_experiment, this draft covers the confirmatory "
+                "comparison; describe the remaining conditions in the protocol as a later, separate definition.",
+                *constraints]
+            related["derived_from"] = d.id
+        else:
+            instructions.append(TaskInstruction(
+                path=f"{NR_REF}/planning.md", description="NanoResearch planning procedure (pinned, reference-only; "
+                                                          "adapted: no dataset downloads without budget approval, "
+                                                          "no SLURM)"))
+            constraints.insert(0, "Record hypotheses with `ro hypothesis add` before writing the definition.")
+        instructions += [TaskInstruction(path=POLICY, description="scientific policy"),
+                         TaskInstruction(path=CONTRACTS, description="ExperimentDefinition contract")]
         return create_task(
             study, kind="research.plan", title=f"Plan an experiment for {q.id}", stage_item=f"plan:{q.id}",
-            inputs=[ref(study, f"{study.config.paths.research}/questions/{q.id}.yaml", "research question")],
-            instructions=[
-                TaskInstruction(path=".claude/skills/research-plan/SKILL.md", description="ResearchOrchestra planning skill"),
-                TaskInstruction(path=f"{NR_REF}/planning.md",
-                                description="NanoResearch planning procedure (pinned, reference-only; adapted: "
-                                            "no dataset downloads without budget approval, no SLURM)"),
-                TaskInstruction(path=POLICY, description="scientific policy"),
-                TaskInstruction(path=CONTRACTS, description="ExperimentDefinition contract")],
+            inputs=inputs, instructions=instructions,
             expected_outputs=[
                 TaskOutput(path=out, description="draft ExperimentDefinition (validated on completion)"),
                 TaskOutput(path=f"{study.config.paths.research}/protocols", description="protocol document(s)")],
-            constraints=["Record hypotheses with `ro hypothesis add` before writing the definition.",
-                         "Declare protected splits, model-selection split, seeds and resource limits within budget.",
-                         "Do not run experiments in this stage."],
-            completion_checks=["the draft validates as an ExperimentDefinition and fits the budget"],
+            constraints=constraints,
+            completion_checks=["the draft validates as an ExperimentDefinition and fits the budget"]
+            + ([f"the draft uses hypothesis {imported[0].hypothesis_id} and origin.derived_from {imported[0].id}"]
+               if imported else []),
             recovery=["fix validation errors reported by `ro task complete` and re-run it"],
-            related={"question": q.id, "draft": out})
+            related=related)
     if kind == "implement":
         defn = study.definition(target or "")
         return create_task(
@@ -53,14 +77,25 @@ def prepare(study: Study, kind: str, target: str | None = None) -> Any:
                     ref(study, defn.protocol.path, "protocol")],
             instructions=[TaskInstruction(path=".claude/skills/research-implement/SKILL.md",
                                           description="ResearchOrchestra implementation skill"),
+                          TaskInstruction(path=CONTRACTS, description="run-metrics contract ($RO_OUTPUT_DIR/"
+                                                                      "metrics.json) and definition fields"),
                           TaskInstruction(path=f"{NR_REF}/experiment.md",
-                                          description="NanoResearch coding phase only (Phase 2); Phase 1 installs/"
-                                                      "downloads and Phase 3 execution are replaced by `ro run`"),
+                                          description="NanoResearch coding phase (Phase 2) as code-organization "
+                                                      "guidance only; Phase 1 installs/downloads and Phase 3 "
+                                                      "execution are replaced by `ro run`"),
                           TaskInstruction(path=POLICY, description="scientific policy")],
-            expected_outputs=[TaskOutput(path=p, description="source tree") for p in defn.source_paths],
-            constraints=["Write the run-metrics contract file (see data-contracts.md) to $RO_OUTPUT_DIR.",
+            expected_outputs=[TaskOutput(path=p, description="source tree") for p in defn.source_paths]
+            + [TaskOutput(path=p, description="entry point named in command.argv") for p in command_scripts(defn)]
+            + ([TaskOutput(path=defn.config, description="base config passed as {config}")] if defn.config else []),
+            constraints=[f"Write the code in the study ({', '.join(defn.source_paths)}), with the entry point(s) "
+                         f"{', '.join(command_scripts(defn)) or 'named in command.argv'}. Do not write code, "
+                         "run_all.sh, SLURM scripts, coding_output.json or manifest updates in a NanoResearch "
+                         "workspace.",
+                         "Keep the code as small as the definition requires; a single script is fine.",
+                         "Write the run-metrics contract file (see data-contracts.md) to $RO_OUTPUT_DIR.",
                          "Never compute selection decisions on protected splits.",
-                         "Do not execute full experiments here; use `ro run` afterwards."],
+                         "Do not execute full experiments here; use `ro run` afterwards. A quick smoke test "
+                         "outside `ro run` is fine; its outputs are not results."],
             completion_checks=["source paths exist; `ro` preflight for the experiment passes"],
             recovery=["address preflight problems and re-run `ro task complete`"],
             related={"experiment": defn.id})
@@ -115,6 +150,22 @@ def prepare(study: Study, kind: str, target: str | None = None) -> Any:
                   hint="plan | implement | analyze | review-methodology | review-manuscript")
 
 
+def imported_plans_for_question(study: Study, qid: str) -> list[ExperimentDefinition]:
+    """Imported NanoResearch plans for this question that no definition has been derived from yet."""
+    defs = study.definitions()
+    derived = {(d.origin or {}).get("derived_from") for d in defs}
+    out = []
+    for d in defs:
+        if (d.origin or {}).get("kind") != "nanoresearch_import" or d.id in derived or not d.hypothesis_id:
+            continue
+        try:
+            if study.hypothesis(d.hypothesis_id).question_id == qid:
+                out.append(d)
+        except ROError:
+            continue
+    return out
+
+
 @register_validator("research.plan")
 def _v_plan(study: Study, task) -> dict:
     p = study.abs(task.related["draft"])
@@ -127,6 +178,13 @@ def _v_plan(study: Study, task) -> dict:
             from researchorchestra.governance import check_definition_budget
 
             problems += check_definition_budget(study, defn)
+            src = task.related.get("derived_from")
+            if src:
+                want = study.definition(src).hypothesis_id
+                if defn.hypothesis_id != want:
+                    problems.append(f"draft must test the imported plan's hypothesis {want}, not {defn.hypothesis_id}")
+                if (defn.origin or {}).get("derived_from") != src:
+                    problems.append(f"draft must declare origin.derived_from: {src}")
         except (ValidationError, AttributeError) as exc:
             problems.append(f"draft definition invalid: {exc}")
     return {"problems": problems}

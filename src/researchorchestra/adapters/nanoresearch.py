@@ -543,7 +543,7 @@ def import_workspace(study: Study, path: Path) -> dict[str, Any]:
         if (idir / "import_manifest.json").exists():
             old = read_json(idir / "import_manifest.json")
             if old.get("digest") == digest:
-                return {**old["report"], "changed": False}
+                return _with_relabels(study, sid, idir, {**old["report"], "changed": False})
         plan = _plan(rep, datas)  # validates before anything is written
         src = idir / "source"
         for rel, e in files.items():
@@ -565,7 +565,34 @@ def import_workspace(study: Study, path: Path) -> dict[str, Any]:
                               for rel, e in files.items()},
                     "inspection": rep, "report": report}
         atomic_write_json(idir / "import_manifest.json", manifest)
-    return {**report, "changed": True}
+    return _with_relabels(study, sid, idir, {**report, "changed": True})
+
+
+def _with_relabels(study: Study, sid: str, idir: Path, report: dict[str, Any]) -> dict[str, Any]:
+    """Imports made before 2026-12-02 labelled every candidate hypothesis confirmatory/active. Relabel the
+    candidates that were neither selected upstream nor used by an experiment definition, and append the
+    correction to the import manifest (the provenance record of this import)."""
+    used = {d.hypothesis_id for d in study.definitions()}
+    fixed = []
+    for h in study.hypotheses():
+        o = h.origin
+        if (o.get("kind") == "nanoresearch_import" and _safe(str(o.get("session_id") or "")) == sid
+                and not o.get("selected") and h.id not in used
+                and h.analysis_kind == "confirmatory" and h.status == "active"):
+            with study.state.lock():
+                h.analysis_kind, h.status = "exploratory", "draft"
+                study.save_yaml(study.p("research") / "hypotheses" / f"{h.id}.yaml", h)
+            fixed.append({"id": h.id, "from": "confirmatory/active", "to": "exploratory/draft", "at": utcnow(),
+                          "reason": "not selected upstream and not used by an experiment definition"})
+    if not fixed:
+        return report
+    mpath = idir / "import_manifest.json"
+    if mpath.exists():
+        with study.state.lock():
+            man = read_json(mpath)
+            man.setdefault("corrections", []).extend(fixed)
+            atomic_write_json(mpath, man)
+    return {**report, "relabelled": {"hypotheses": fixed}}
 
 
 def _create_records(study: Study, rep: dict, datas: dict, plan: dict | None, idir: Path, digest: str,
@@ -616,12 +643,17 @@ def _create_records(study: Study, rep: dict, datas: dict, plan: dict | None, idi
     selected = None
     existing = [h for h in study.hypotheses() if h.origin.get("kind") == "nanoresearch_import"
                 and h.origin.get("session_id") == rep["session_id"]]
+    plan_ref = str(plan["hyp_ref"]) if plan else None
     for uid, stmt, rationale, preds, ptr, raw, is_sel in items:
+        # Only the hypothesis the upstream selected (or the plan tests) is confirmatory; the other candidates
+        # stay exploratory drafts until the researcher decides otherwise.
+        tested = is_sel or uid == plan_ref
         old = next((h for h in existing if h.origin.get("upstream_id") == uid and h.statement == stmt), None)
         if old is None:
             rel = hyp_src[uid]
             old = add_hypothesis(study, stmt or f"(statement not recorded upstream for {uid})", question_id=qid,
-                                 rationale=rationale, predictions=preds, upstream_metadata=raw, origin={
+                                 rationale=rationale, predictions=preds, upstream_metadata=raw,
+                                 exploratory=not tested, status="active" if tested else "draft", origin={
                                      **origin, "upstream_id": uid, "selected": is_sel,
                                      "selection_justification": just if is_sel else None,
                                      "source": {"path": src_rel(rel), "sha256": files[rel]["sha256"], "pointer": ptr}})

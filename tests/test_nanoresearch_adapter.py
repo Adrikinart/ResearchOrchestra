@@ -343,3 +343,81 @@ def test_prepare_execution_is_refused(study, tmp_path):
     with pytest.raises(IncompatibleUpstreamError, match="SLURM") as exc:
         prepare_stage(study, "execution", _ws(tmp_path, "python_v11"))
     assert "ro run" in (exc.value.hint or "")
+
+
+def test_status_suggests_the_next_nanoresearch_step(study, tmp_path):
+    from researchorchestra.status import project_status
+
+    def acts():
+        return " | ".join(project_status(study)["next_actions"])
+
+    ws = _ws(tmp_path, "claude_cmd")
+    idea, bp = ws / "papers/ideation_output.json", ws / "plans/experiment_blueprint.json"
+    idea_text, bp_text = idea.read_text(), bp.read_text()
+    idea.unlink()
+    bp.unlink()
+    t1 = prepare_stage(study, "ideation", ws, topic="constructed test topic")
+    idea.write_text(idea_text)
+    assert complete_task(study, t1.id)["passed"]
+    assert "ro nanoresearch prepare planning --workspace" in acts()
+    t2 = prepare_stage(study, "planning", ws)
+    assert "prepare planning" not in acts()
+    bp.write_text(bp_text)
+    assert complete_task(study, t2.id)["passed"]
+    assert "ro nanoresearch import" in acts()
+    import_workspace(study, ws)
+    assert "ro nanoresearch import" not in acts()
+
+
+def test_only_the_selected_hypothesis_is_imported_as_confirmatory(study, tmp_path):
+    ws = _ws(tmp_path, "claude_cmd")
+    import_workspace(study, ws)
+    hs = {h.origin["upstream_id"]: h for h in study.hypotheses()}
+    assert (hs["H1"].analysis_kind, hs["H1"].status) == ("confirmatory", "active")
+    assert (hs["H2"].analysis_kind, hs["H2"].status) == ("exploratory", "draft")
+    # an import made before this rule labelled every candidate confirmatory/active: re-import corrects it
+    h2 = hs["H2"]
+    h2.analysis_kind, h2.status = "confirmatory", "active"
+    study.save_yaml(study.p("research") / "hypotheses" / f"{h2.id}.yaml", h2)
+    rep = import_workspace(study, ws)
+    assert rep["relabelled"]["hypotheses"][0]["id"] == h2.id
+    h2 = study.hypothesis(h2.id)
+    assert (h2.analysis_kind, h2.status) == ("exploratory", "draft")
+    assert "relabelled" not in import_workspace(study, ws)
+    man = read_json(next((study.ro_dir / "imports" / "nanoresearch").glob("*/*/import_manifest.json")))
+    assert [c["id"] for c in man["corrections"]] == [h2.id]
+
+
+def test_plan_packet_builds_on_an_imported_plan(study, tmp_path):
+    from conftest import toy_definition
+    from researchorchestra.research_tasks import prepare
+    from researchorchestra.util import atomic_write_text, dump_yaml
+
+    ws = _ws(tmp_path, "claude_cmd")  # keep ideation + planning only, like a freshly planned workspace
+    shutil.rmtree(ws / "experiment")
+    for name in ("coding_output.json", "execution_output.json", "analysis_output.json"):
+        (ws / "plans" / name).unlink()
+    rep = import_workspace(study, ws)
+    exp = study.definition(rep["created"]["experiment"])
+    qid = study.hypothesis(exp.hypothesis_id).question_id
+    t = prepare(study, "plan", qid)
+    md = (study.tasks_dir / t.id / "TASK.md").read_text()
+    assert f"An imported NanoResearch plan exists: {exp.id}" in md and "ro hypothesis add" not in md
+    assert not any(i.path.endswith("planning.md") for i in t.instructions)
+    assert any(a.path == exp.origin["blueprint"] for a in t.inputs)
+    draft = study.abs(t.related["draft"])
+    d = toy_definition()
+    d["hypothesis_id"] = "h-999"
+    atomic_write_text(draft, dump_yaml(d))
+    problems = " ".join(complete_task(study, t.id)["problems"])
+    assert f"hypothesis {exp.hypothesis_id}" in problems and f"origin.derived_from: {exp.id}" in problems
+    d.update(hypothesis_id=exp.hypothesis_id, origin={"kind": "manual", "derived_from": exp.id})
+    atomic_write_text(draft, dump_yaml(d))
+    assert complete_task(study, t.id)["passed"]
+    from researchorchestra.research import add_experiment
+    from researchorchestra.status import project_status
+
+    nag = "is an imported NanoResearch plan"
+    assert nag in " ".join(project_status(study)["next_actions"])
+    add_experiment(study, draft)
+    assert nag not in " ".join(project_status(study)["next_actions"])

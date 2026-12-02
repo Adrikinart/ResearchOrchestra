@@ -251,11 +251,37 @@ def _substitute(argv: list[str], mapping: dict[str, str]) -> list[str]:
     return out
 
 
+_SCRIPT_SUFFIXES = {".py", ".sh", ".r", ".jl", ".m"}
+
+
+def command_scripts(defn: ExperimentDefinition) -> list[str]:
+    """Script files named in the command argv (study-relative unless absolute)."""
+    out = []
+    for a in defn.command.argv:
+        if "{" in a or a.startswith("-") or Path(a).suffix.lower() not in _SCRIPT_SUFFIXES:
+            continue
+        out.append(a if Path(a).is_absolute() or defn.command.cwd in ("", ".") else str(Path(defn.command.cwd) / a))
+    return out
+
+
+def missing_code(study: Study, defn: ExperimentDefinition) -> list[str]:
+    """Files the command needs that do not exist yet: source paths, the base config and script files named in
+    argv (cheap existence checks only; no hashing)."""
+    missing = [p for p in defn.source_paths if not study.abs(p).exists()]
+    if defn.config and not study.abs(defn.config).exists():
+        missing.append(defn.config)
+    missing += [s for s in command_scripts(defn) if not study.abs(s).exists()]
+    return missing
+
+
 def preflight(study: Study, defn: ExperimentDefinition) -> list[str]:
     """Problems that block launching any run of this experiment."""
     problems: list[str] = []
     if defn.status != "defined":
         problems.append(f"{defn.id} has status {defn.status!r}; only 'defined' experiments can run")
+    elif (defn.origin or {}).get("kind") != "nanoresearch_import":
+        problems += [f"{m} does not exist; write the experiment code first (`ro task prepare implement {defn.id}`, "
+                     f"then `/research-implement {defn.id}`)" for m in missing_code(study, defn)]
     problems += check_definition_budget(study, defn)
     if (defn.origin or {}).get("kind") == "nanoresearch_import":
         problems.append(

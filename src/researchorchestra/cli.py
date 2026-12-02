@@ -212,25 +212,25 @@ def status(as_json: bool = JsonOpt) -> None:
         _emit(s, True)
         return
     lines = [f"Study {s['project']['name']} ({s['project']['profile']}) at {s['study']}  [state rev {s['state_revision']}]"]
-    lines.append("Experiments:")
-    for e in s["experiments"] or [{"id": "-", "title": "none", "runs": {}, "total_runs": 0, "status": ""}]:
+    lines.append("Experiments:" + ("" if s["experiments"] else " none"))
+    for e in s["experiments"]:
         lines.append(f"  {e['id']} {e['title']!r} [{e['status']}] runs: {e['runs']} of {e['total_runs']}")
         for r in e.get("stale_runs", []):
             lines.append(f"     stale {r['run']}: {r['reason']}")
-    lines.append(f"Snapshots (active: {s['active_snapshot']}):")
+    lines.append(f"Snapshots (active: {s['active_snapshot']}):" if s["snapshots"] else "Snapshots: none")
     for sn in s["snapshots"]:
         cur = "current" if sn["current"] else "NOT current"
         lines.append(f"  {sn['id']} {sn['experiments']} {cur}; artifact validation={sn['artifact_validation']}; "
                      f"scientific review={sn['scientific_review']}"
                      + (f"; superseded by {sn['superseded_by']}" if sn["superseded_by"] else "")
                      + (f"; stale: {sn['stale_reasons']}" if sn["stale_reasons"] else ""))
-    lines.append("Manuscripts:")
+    lines.append("Manuscripts:" + ("" if s["manuscripts"] else " none"))
     for m in s["manuscripts"]:
         lines.append(f"  {m['id']} uses {m['snapshot']} ({'current' if m['uses_current_snapshot'] else 'not current'}); "
                      f"writing={m['writing']}; audit={m['audit']}; release={m['release']}; "
                      f"PaperOrchestra {m['paperorchestra_revision'][:12]}"
                      + ("" if m["integration_revision_current"] else " (integration revision changed)"))
-    lines.append("Tasks:")
+    lines.append("Tasks:" + ("" if s["tasks"] else " none"))
     for t in s["tasks"]:
         lines.append(f"  {t['id']} {t['kind']} [{t['status']}] {t['title']}")
     if s["proposals"]:

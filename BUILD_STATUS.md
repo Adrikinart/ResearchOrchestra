@@ -145,24 +145,64 @@ Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept a
 - Pending: a paid-tier key (billing enabled on the Google Cloud project, or OpenRouter), then rerun the
   diagram test (command in the 2026-12-02 transcript; output → `manuscript/ms-0001/workspace/figures/`).
 
+## Simple live pipeline study (2026-12-02, in progress)
+- Study `~/studies/tempscale-digits` (outside this repo; local git). Question q-001: does temperature
+  scaling reduce the ECE of multinomial logistic regression on scikit-learn digits without changing
+  accuracy? Environment `~/studies/.envs/tempscale` (Python 3.12, numpy, scikit-learn 1.9.1, jsonschema,
+  python-Levenshtein). Budget D-002: CPU, ≤5 seeds, ≤120 s/run, no paid services; 4-page internal draft.
+- `ro` installed as an editable uv tool (`uv tool install -e '.[demo,paperorchestra]'`).
+- **Verified:** a fresh headless Claude Code session started in the study (`claude -p`, no tools)
+  lists all 10 `research-*` skills and `paper-orchestra`.
+- **T-0001 NanoResearch ideation — EXECUTED LIVE** by the researcher's Claude Code session
+  (`/research-task T-0001`, lean prompt). `ro task complete` passed (shape `ideation:claude_command`).
+  Output: 5 queries, 16 papers, 3 hypotheses; H1, which tests q-001 directly, was selected. All 16 arXiv ids were checked
+  against the arXiv API: titles match exactly (one recorded year is the journal year).
+- Fixed from this step: `ro status` printed a placeholder `'none'` experiment; it now suggests the next
+  NanoResearch step per workspace (ideation → prepare planning → import).
+- **T-0002 NanoResearch planning — EXECUTED LIVE** (lean prompt). Validation passed (shape
+  `blueprint:claude_command`): digits only, uncalibrated LR vs validation-fitted temperature scaling,
+  ECE-15/accuracy/NLL, 5 seeds, 1 exploratory ablation; scope decisions recorded in the blueprint.
+- **`ro nanoresearch import` on the live workspace:** 3 source files preserved byte-identically; h-001..h-003;
+  exp-001 `needs_definition` (never executed).
+- Fixed from this step:
+  - Unselected candidate hypotheses were imported as confirmatory/active. Now only the selected or
+    planned one is confirmatory; the others become exploratory/draft. Re-import relabels older
+    imports and records the correction in the import manifest (applied to h-002/h-003 here).
+  - The plan packet ignored an imported NanoResearch plan (it said to add hypotheses and to redo
+    NanoResearch planning). It now takes the imported definition, protocol and blueprint as inputs,
+    requires the same hypothesis and `origin.derived_from`, and `ro status` stops asking about the
+    imported plan once a derived definition exists. T-0003 superseded by T-0004.
+- **T-0004 plan — EXECUTED LIVE.** exp-002 (derived_from exp-001, hypothesis h-001): 2 conditions × 3 seeds
+  (the researcher's own choice), frozen per-seed split manifest (1077/360/360), test protected, val for
+  fitting the temperature only. The bundled scikit-learn digits file is registered by hash (external).
+- Fixed from this step:
+  - Preflight passed although the entry point `src/run_tempscale.py` did not exist, so `ro run` would
+    have recorded failed attempts, and the implement task would have passed with only `make_splits.py`.
+    Preflight and `ro status` now check source paths, the config and the argv scripts, and point to
+    `/research-implement`.
+  - The implement packet loaded NanoResearch's coding phase, which writes a multi-file project,
+    `run_all.sh` and a SLURM script into the NanoResearch workspace. The packet now requires the entry
+    point and config in the study, treats NanoResearch Phase 2 as layout guidance only, and adds
+    data-contracts.md. T-0005 superseded by T-0006.
+
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
 | --- | --- |
 | `./scripts/ci.sh` | passed (all steps below) |
 | `uv run ruff check src tests scripts` | All checks passed |
 | `uv run ro upstream sync && uv run ro upstream status` | both upstreams ok at the locked commits |
-| `uv run pytest -q -m "not upstream and not adapter and not acceptance"` | 36 passed |
-| `uv run pytest -q -m "upstream or adapter"` | 40 passed |
+| `uv run pytest -q -m "not upstream and not adapter and not acceptance"` | 38 passed |
+| `uv run pytest -q -m "upstream or adapter"` | 43 passed |
 | `uv run pytest -q -m acceptance` | 1 passed |
-| `uv run pytest -q` (all) | 77 passed |
+| `uv run pytest -q` (all) | 82 passed |
 | `uv run ro demo run <new dir>` | 9/9 steps ok, 23/23 checks, ~10 s CPU |
 | CLI path from a NanoResearch fixture to PaperOrchestra (inspect → import ×2 → exclude → freeze → export) | passed; re-import `changed: false`; fixture source byte-identical; log states runs were executed outside ResearchOrchestra |
 
 ## Verification levels (reported separately)
-1. **Offline core/demo checks — PASSED.** 36 core tests plus the CPU acceptance demo. No network,
+1. **Offline core/demo checks — PASSED.** 38 core tests plus the CPU acceptance demo. No network,
    model API, GPU or private data.
 2. **Adapter checks against pinned upstream scripts and constructed schema fixtures — PASSED.**
-   40 tests: the real PaperOrchestra scripts from the pinned copy, and NanoResearch import/prepare
+   43 tests: the real PaperOrchestra scripts from the pinned copy, and NanoResearch import/prepare
    against **constructed** fixtures derived from the pinned schemas.
 3. **Actual Claude-driven NanoResearch → PaperOrchestra run — NOT RUN end to end.**
    - **PaperOrchestra half: EXECUTED LIVE.** A Claude Code delegate in this session executed the
@@ -187,8 +227,6 @@ Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept a
 - No hard blockers.
 - Unverified:
   - import of a real (non-constructed) NanoResearch workspace;
-  - auto-discovery of the project skills by a fresh Claude Code session started inside a study
-    (`/skills`) — verified only structurally (paths and frontmatter per the docs);
   - the `ro upstream update --accept` write path (dry run only);
   - GPU execution; native Windows (unsupported by design; WSL expected to work but not tested);
   - the GitHub Actions workflow (only the local `scripts/ci.sh` was run).
