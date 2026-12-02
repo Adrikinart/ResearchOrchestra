@@ -17,7 +17,7 @@ from researchorchestra.errors import ROError
 from researchorchestra.project import Study
 from researchorchestra.schemas.records import AgentTask, ArtifactReference, TaskInstruction, TaskOutput
 from researchorchestra.state import StageItem
-from researchorchestra.util import atomic_write_text, sha256_file, utcnow
+from researchorchestra.util import atomic_write_text, digest_obj, sha256_file, utcnow
 
 Validator = Callable[[Study, AgentTask], dict[str, Any]]
 VALIDATORS: dict[str, Validator] = {}
@@ -46,8 +46,9 @@ def render_task_md(task: AgentTask, body: str = "") -> str:
     ]
     if task.workspace:
         lines.append(f"- **Workspace:** `{task.workspace}`")
-    if task.related:
-        lines.append("- **Related:** " + ", ".join(f"{k}=`{v}`" for k, v in task.related.items()))
+    shown = {k: v for k, v in task.related.items() if k != "packet_digest"}
+    if shown:
+        lines.append("- **Related:** " + ", ".join(f"{k}=`{v}`" for k, v in shown.items()))
     lines += ["", "## Instructions to load (pinned)", ""]
     for i in task.instructions:
         rev = f" @ `{i.revision[:12]}`" if i.revision else ""
@@ -74,18 +75,36 @@ def create_task(study: Study, *, kind: str, title: str, stage_item: str, depends
                 instructions: list[TaskInstruction] | None = None, expected_outputs: list[TaskOutput] | None = None,
                 constraints: list[str] | None = None, completion_checks: list[str] | None = None,
                 recovery: list[str] | None = None, related: dict | None = None, body: str = "") -> AgentTask:
+    fields = dict(kind=kind, title=title, stage_item=stage_item, workspace=workspace,
+                  inputs=inputs or [], instructions=instructions or [], expected_outputs=expected_outputs or [],
+                  constraints=constraints or [], completion_checks=completion_checks or [],
+                  recovery=recovery or [], related=related or {})
+    # Digest of everything the agent will read, so a packet is reused only if it would be identical.
+    packet_digest = digest_obj({k: [x.model_dump(mode="json") if hasattr(x, "model_dump") else x for x in v]
+                                if isinstance(v, list) else v for k, v in fields.items()} | {"body": body})
     with study.state.transaction("ro task", f"prepare {kind}") as st:
         existing = st.items.get(stage_item)
+        superseded: AgentTask | None = None
         if existing and existing.task_id and existing.status == "awaiting_agent":
             old = study.task(existing.task_id)
             if old.status == "awaiting_agent":
-                return old  # idempotent: one open packet per stage item
+                if old.related.get("packet_digest") == packet_digest:
+                    return old  # idempotent: one open packet per stage item
+                superseded = old  # inputs, config or policy changed since it was prepared
         tid = st.next_id("T", 4)
-        task = AgentTask(
-            id=tid, kind=kind, title=title, created_at=utcnow(), stage_item=stage_item, workspace=workspace,
-            inputs=inputs or [], instructions=instructions or [], expected_outputs=expected_outputs or [],
-            constraints=constraints or [], completion_checks=completion_checks or [],
-            recovery=recovery or [], related=related or {})
+        fields["related"] = {**fields["related"], "packet_digest": packet_digest}
+        if superseded is not None:
+            fields["related"]["supersedes_task"] = superseded.id
+        task = AgentTask(id=tid, created_at=utcnow(), **fields)
+        if superseded is not None:
+            superseded.status = "superseded"
+            superseded.completion = {"superseded_by": tid, "at": task.created_at,
+                                     "reason": "the packet was prepared again and its content changed"}
+            od = study.tasks_dir / superseded.id
+            study.save_json(od / "task.json", superseded)
+            old_md = (od / "TASK.md").read_text() if (od / "TASK.md").exists() else ""
+            atomic_write_text(od / "TASK.md", f"> **SUPERSEDED by {tid}. Do not execute this packet;** "
+                                              f"follow `.researchorchestra/tasks/{tid}/TASK.md`.\n\n" + old_md)
         d = study.tasks_dir / tid
         d.mkdir(parents=True, exist_ok=True)
         study.save_json(d / "task.json", task)

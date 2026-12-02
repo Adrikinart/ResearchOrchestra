@@ -179,3 +179,84 @@ def test_write_packet_states_external_service_policy(po_study):
 def test_cli_version_flag():
     r = subprocess.run([*RO, "--version"], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip() == __import__("researchorchestra").__version__
+
+
+def test_task_packet_reused_only_when_identical_and_superseded_when_changed(study):
+    from researchorchestra.tasks import complete_task, create_task
+
+    kw = dict(kind="test.kind", title="test packet", stage_item="agent:test")
+    t1 = create_task(study, body="services: PaperBanana not approved", **kw)
+    assert create_task(study, body="services: PaperBanana not approved", **kw).id == t1.id
+    t2 = create_task(study, body="services: PaperBanana approved", **kw)
+    assert t2.id != t1.id and t2.related["supersedes_task"] == t1.id
+    old = study.task(t1.id)
+    assert old.status == "superseded" and old.completion["superseded_by"] == t2.id
+    assert (study.tasks_dir / t1.id / "TASK.md").read_text().startswith(f"> **SUPERSEDED by {t2.id}")
+    assert "packet_digest" not in (study.tasks_dir / t2.id / "TASK.md").read_text()
+    assert complete_task(study, t1.id)["status"] == "superseded"
+    assert study.state.read().items["agent:test"].task_id == t2.id
+
+
+def test_interpreter_paths_expand_user():
+    from researchorchestra.config import ExecutionSection, ManuscriptSection
+
+    assert not ManuscriptSection(paperbanana_python="~/pb/.venv/bin/python").paperbanana_python.startswith("~")
+    assert not ExecutionSection(python="~/env/bin/python").python.startswith("~")
+    assert ExecutionSection(python="python3").python == "python3"
+
+
+@pytest.mark.upstream
+def test_paperbanana_checks_report_key_names_never_values(po_study, tmp_path, monkeypatch):
+    """A constructed PaperBanana tree (module stubs only) stands in for the real clone."""
+    from researchorchestra.adapters.paperorchestra import paperbanana_checks
+    from researchorchestra.util import read_yaml
+
+    pb = tmp_path / "PaperBanana"
+    for rel, text in {"utils/__init__.py": "", "utils/paperviz_processor.py": "",
+                      "agents/__init__.py": "", "agents/visualizer_agent.py": "class VisualizerAgent: pass\n",
+                      "configs/model_config.yaml": "defaults:\n  main_model_name: gemini-main\n"
+                                                   "  image_gen_model_name: gemini-image\napi_keys:\n"
+                                                   "  google_api_key: ''\n"}.items():
+        atomic_write_text(pb / rel, text)
+    cfg_path = po_study.root / "researchorchestra.yaml"
+    cfg = read_yaml(cfg_path)
+    cfg["budget"]["paid_services"] = ["paperbanana"]
+    cfg["manuscript"].update(figure_backend="paperbanana", paperbanana_python=sys.executable)
+    atomic_write_text(cfg_path, dump_yaml(cfg))
+    st = Study(po_study.root)
+    for k in ("GOOGLE_API_KEY", "OPENROUTER_API_KEY", "PAPERBANANA_MAIN_MODEL", "PAPERBANANA_IMAGE_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("PAPERBANANA_PATH", str(pb))
+
+    def find(checks, needle):
+        return next(c for c in checks if needle in c["check"])
+
+    checks = paperbanana_checks(st)
+    assert find(checks, "approved in budget.paid_services")["ok"]
+    assert find(checks, "--check-backend")["ok"]
+    assert find(checks, "modules import")["ok"]
+    assert not find(checks, "main model `gemini-main`")["ok"]
+    assert not find(checks, "image model `gemini-image`")["ok"]
+    assert find(checks, "PaperBananaBench diagram references")["warning"]
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "g-secret-value-123")
+    monkeypatch.setenv("PAPERBANANA_IMAGE_MODEL", "some-unknown-model")
+    raw = paperbanana_checks(st)
+    assert find(raw, "main model `gemini-main`")["detail"] == ["GOOGLE_API_KEY (environment)"]
+    assert find(raw, "image model `some-unknown-model`")["warning"]
+    assert "g-secret-value-123" not in json.dumps(raw)
+
+
+def test_packet_service_text_when_paperbanana_approved(study):
+    from researchorchestra.adapters.paperorchestra import external_services_text
+    from researchorchestra.util import read_yaml
+
+    cfg_path = study.root / "researchorchestra.yaml"
+    cfg = read_yaml(cfg_path)
+    cfg["budget"]["paid_services"] = ["paperbanana"]
+    cfg["manuscript"].update(figure_backend="paperbanana", paperbanana_python="/opt/pb/.venv/bin/python")
+    atomic_write_text(cfg_path, dump_yaml(cfg))
+    text = external_services_text(Study(study.root))
+    assert "PaperBanana is approved" in text and "--task diagram" in text
+    assert "All 5 attempts failed" in text and "discard the image" in text
+    assert "never let an image model draw numbers" in text

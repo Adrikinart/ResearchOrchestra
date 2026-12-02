@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from researchorchestra import SCHEMA_VERSION
 from researchorchestra.util import atomic_write_text, dump_yaml, read_yaml
@@ -15,6 +15,11 @@ CONFIG_FILE = "researchorchestra.yaml"
 
 class _M(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+def _expand_user(v: str | None) -> str | None:
+    """YAML does not expand ``~``; interpreter paths are used directly as argv[0]."""
+    return str(Path(v).expanduser()) if isinstance(v, str) and v.startswith("~") else v
 
 
 class ProjectSection(_M):
@@ -50,6 +55,8 @@ class ExecutionSection(_M):
     kill_grace_seconds: float = 5.0
     cluster: dict[str, Any] | None = Field(
         default=None, description="Reserved extension point (e.g. SLURM). Not implemented in V1.")
+
+    _expand_python = field_validator("python")(_expand_user)
 
 
 class BudgetSection(_M):
@@ -99,6 +106,8 @@ class ManuscriptSection(_M):
                     "'paperbanana' in budget.paid_services and PAPERBANANA_PATH in the Claude session environment.")
     paperbanana_python: str | None = Field(
         default=None, description="Interpreter with PaperBanana's requirements installed (Python 3.12)")
+
+    _expand_pb_python = field_validator("paperbanana_python")(_expand_user)
 
 
 class ReleaseSection(_M):

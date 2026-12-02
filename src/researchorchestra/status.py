@@ -9,7 +9,6 @@ directories, marks stale work, and lists the next valid actions.
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
 from typing import Any
 
 from researchorchestra.errors import ROError
@@ -307,19 +306,9 @@ def doctor(study: Study | None) -> dict[str, Any]:
                           "detail": {"set": set_names, "unset": [k for k in SERVICE_ENV if k not in set_names]},
                           "note": "launch `claude` from a shell where these are exported; values are never printed"})
     if study is not None and study.config.manuscript.figure_backend == "paperbanana":
-        import subprocess as _sp2
+        from researchorchestra.adapters.paperorchestra import paperbanana_checks
 
-        paid = [x.lower() for x in study.config.budget.paid_services]
-        rep["checks"].append({"check": "PaperBanana approved in budget.paid_services", "ok": "paperbanana" in paid,
-                              "detail": None if "paperbanana" in paid else
-                              "add paperbanana to budget.paid_services and record `ro decide budget ...`"})
-        script = study.root / ".claude/skills/plotting-agent/scripts/paperbanana_render.py"
-        py = study.config.manuscript.paperbanana_python or study.config.execution.python
-        if script.exists():
-            r = _sp2.run([py, str(script), "--check-backend"], capture_output=True, text=True, timeout=120)
-            rep["checks"].append({"check": f"PaperBanana backend (`{Path(py).name} paperbanana_render.py "
-                                           "--check-backend`)", "ok": r.returncode == 0,
-                                  "detail": (r.stdout + r.stderr).strip()[-400:]})
+        rep["checks"].extend(paperbanana_checks(study))
     latexmk = shutil.which("latexmk")
     rep["checks"].append({"check": "latexmk available (PDF compilation)", "ok": bool(latexmk), "detail": latexmk})
     rep["ok"] = all(c["ok"] for c in rep["checks"]) and all(u.get("ok") for u in rep["upstream"].values())

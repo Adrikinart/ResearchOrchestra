@@ -723,7 +723,11 @@ def external_services_text(study: Study) -> str:
         lines.append(
             f"- Conceptual diagrams: PaperBanana is approved. Check it first with `{py} "
             ".claude/skills/plotting-agent/scripts/paperbanana_render.py --check-backend` (needs `PAPERBANANA_PATH`). "
-            "Use it only with `--task diagram`; it sends idea/log text to the configured model provider.")
+            "Use it only with `--task diagram`; it sends idea/log text to the configured model provider. "
+            "Keep its stderr: PaperBanana continues after a failed stage, so if any line says "
+            "`All 5 attempts failed` (e.g. 429 quota, 404 unknown model, 503), discard the image, because later "
+            "stages worked from an error placeholder. Then use the matplotlib/diagram fallback and say so in the "
+            "final report.")
     else:
         lines.append("- Conceptual diagrams: PaperBanana is not approved for this study "
                      f"(figure_backend={m.figure_backend}, paid_services={paid or 'none'}); use the plotting "
@@ -731,6 +735,91 @@ def external_services_text(study: Study) -> str:
     lines.append("- Data figures (anything showing measured values) must reuse the snapshot figures in "
                  "`inputs/figures/` or be rendered from recorded values; never let an image model draw numbers.")
     return "\n".join(lines)
+
+
+# PaperBanana routes a model name to a provider by prefix (utils/generation_utils.py). Each entry lists the
+# (model_config.yaml api_keys field, environment variable) pairs that can serve that model.
+_PB_PROVIDERS: list[tuple[tuple[str, ...], list[tuple[str, str]]]] = [
+    (("openrouter/",), [("openrouter_api_key", "OPENROUTER_API_KEY")]),
+    (("orcarouter/",), [("orcarouter_api_key", "ORCAROUTER_API_KEY")]),
+    (("claude-",), [("anthropic_api_key", "ANTHROPIC_API_KEY")]),
+    (("gpt-", "o1-", "o3-", "o4-", "dall-e"), [("openai_api_key", "OPENAI_API_KEY")]),
+    (("gemini",), [("google_api_key", "GOOGLE_API_KEY"), ("openrouter_api_key", "OPENROUTER_API_KEY")]),
+]
+
+
+def _pb_key_sources(model: str) -> list[tuple[str, str]] | None:
+    for prefixes, keys in _PB_PROVIDERS:
+        if model.startswith(prefixes):
+            return keys
+    return None
+
+
+def paperbanana_checks(study: Study) -> list[dict]:
+    """Readiness checks for the PaperBanana diagram backend. Key values are never read into the report."""
+    import os
+    import subprocess
+
+    import yaml
+
+    checks: list[dict] = []
+    paid = [x.lower() for x in study.config.budget.paid_services]
+    checks.append({"check": "PaperBanana approved in budget.paid_services", "ok": "paperbanana" in paid,
+                   "detail": None if "paperbanana" in paid else
+                   "add paperbanana to budget.paid_services and record `ro decide budget ...`"})
+    script = study.root / ".claude/skills/plotting-agent/scripts/paperbanana_render.py"
+    py = study.config.manuscript.paperbanana_python or study.config.execution.python
+    if not script.exists():
+        checks.append({"check": "PaperBanana wrapper installed in study", "ok": False,
+                       "detail": "run `ro integrations install`"})
+        return checks
+    r = subprocess.run([py, str(script), "--check-backend"], capture_output=True, text=True, timeout=120)
+    checks.append({"check": f"PaperBanana backend (`{Path(py).name} paperbanana_render.py --check-backend`)",
+                   "ok": r.returncode == 0, "detail": (r.stdout + r.stderr).strip()[-400:]})
+    if r.returncode != 0:
+        return checks
+    pb = Path(os.environ["PAPERBANANA_PATH"].strip())
+    probe = subprocess.run(
+        [py, "-c", "import sys; sys.path.insert(0, sys.argv[1]); from utils import paperviz_processor; "
+                   "from agents.visualizer_agent import VisualizerAgent", str(pb)],
+        capture_output=True, text=True, timeout=180)
+    checks.append({"check": "PaperBanana modules import with manuscript.paperbanana_python", "ok": probe.returncode == 0,
+                   "detail": None if probe.returncode == 0 else
+                   (probe.stderr.strip()[-300:] + "\ninstall its requirements into that Python: "
+                    f"`uv pip install --python {py} -r {pb}/requirements.txt`")})
+    cfg_path = pb / "configs" / "model_config.yaml"
+    cfg: dict = {}
+    try:
+        if cfg_path.exists():
+            cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8-sig")) or {}
+    except yaml.YAMLError as exc:
+        checks.append({"check": "PaperBanana configs/model_config.yaml parses", "ok": False, "detail": str(exc)})
+        cfg = {}
+    defaults, cfg_keys = cfg.get("defaults") or {}, cfg.get("api_keys") or {}
+    models = {"main": os.environ.get("PAPERBANANA_MAIN_MODEL") or defaults.get("main_model_name")
+              or "gemini-3.1-pro-preview",
+              "image": os.environ.get("PAPERBANANA_IMAGE_MODEL") or defaults.get("image_gen_model_name")
+              or "gemini-3.1-flash-image-preview"}
+    for role, model in models.items():
+        sources = _pb_key_sources(model)
+        if sources is None:
+            checks.append({"check": f"PaperBanana {role} model `{model}` has a provider key", "ok": True,
+                           "warning": True, "detail": "provider not recognized by ResearchOrchestra; check "
+                                                      "PaperBanana's configs/model_config.yaml yourself"})
+            continue
+        found = [f"{env} (environment)" for _, env in sources if os.environ.get(env)]
+        found += [f"api_keys.{field} (model_config.yaml)" for field, _ in sources if str(cfg_keys.get(field) or "")]
+        checks.append({"check": f"PaperBanana {role} model `{model}` has a provider key (names only)",
+                       "ok": bool(found),
+                       "detail": found or f"set one of {[e for _, e in sources]} in the shell that starts the "
+                                          "agent, or the matching api_keys field in model_config.yaml"})
+    bench = pb / "data" / "PaperBananaBench" / "diagram" / "ref.json"
+    checks.append({"check": "PaperBananaBench diagram references present (retrieval)", "ok": True,
+                   "warning": not bench.exists(),
+                   "detail": None if bench.exists() else
+                   f"without them retrieval silently falls back to none; run `{py} {pb}/scripts/prepare_bench.py "
+                   "--tasks diagram` from the PaperBanana directory (about 240 MB)"})
+    return checks
 
 
 def prepare_write_task(study: Study, ms_id: str):

@@ -76,9 +76,10 @@ $EDITOR ~/.config/researchorchestra/secrets.env
 # ~/.config/researchorchestra/secrets.env   (KEY=value lines; never commit this file)
 SEMANTIC_SCHOLAR_API_KEY=...          # recommended: higher rate limit for citation verification
 PAPER_ORCHESTRA_MAILTO=you@your-lab.org   # polite-pool contact for Crossref/OpenAlex (or CROSSREF_MAILTO / OPENALEX_MAILTO)
-PAPERBANANA_PATH=/opt/PaperBanana     # optional, see below
-# PAPERBANANA_MAIN_MODEL=...          # optional overrides of PaperBanana's model_config.yaml
-# PAPERBANANA_IMAGE_MODEL=...
+PAPERBANANA_PATH=$HOME/tools/PaperBanana   # optional, see below
+GOOGLE_API_KEY=...                    # only with PaperBanana: its default models are Gemini (or OPENROUTER_API_KEY)
+# PAPERBANANA_MAIN_MODEL=...          # overrides of PaperBanana's default models; needed when your key
+# PAPERBANANA_IMAGE_MODEL=...         # answers 404 for them (see troubleshooting.md)
 # EXA_API_KEY=... / TAVILY_API_KEY=... / SERPLY_API_KEY=... / KEENABLE_API_KEY=...   # optional paid search backends
 ```
 Load it in the shell that will start Claude Code:
@@ -86,22 +87,44 @@ Load it in the shell that will start Claude Code:
 set -a; source ~/.config/researchorchestra/secrets.env; set +a
 ro doctor     # "external-service environment variables" lists which names are set (never values)
 ```
+Write `KEY=value` with **no space after `=`**. With `KEY= value`, bash runs the value as a command
+and prints it in a "command not found" error. That leaves the key unset and shows it in your terminal,
+and in any agent transcript that ran the command. If you ever see that error, fix the line and
+rotate the key. Editors may also reset the file mode; check it with `stat -c %a` (should be `600`).
 
 | Service | Why | Variable(s) | Get it |
 | --- | --- | --- | --- |
 | **Semantic Scholar** | PaperOrchestra verifies every citation through it; without a key you share a public pool and hit HTTP 429 more often | `SEMANTIC_SCHOLAR_API_KEY` (sent as `x-api-key` by `s2_search.py`) | request form on the [Semantic Scholar API page](https://semanticscholar.org/product/api) |
 | Crossref / OpenAlex | cross-checks against hallucinated citations (no key) | `PAPER_ORCHESTRA_MAILTO` | your e-mail |
-| **PaperBanana** | optional conceptual diagrams (method overview) in the plotting step | `PAPERBANANA_PATH` (+ optional model overrides) | [github.com/dwzhu-pku/PaperBanana](https://github.com/dwzhu-pku/PaperBanana) + a Google AI Studio or OpenRouter key in its own config |
+| **PaperBanana** | optional conceptual diagrams (method overview) in the plotting step | `PAPERBANANA_PATH`, plus `GOOGLE_API_KEY` for its default Gemini models (or `OPENROUTER_API_KEY`); optional model overrides | [github.com/dwzhu-pku/PaperBanana](https://github.com/dwzhu-pku/PaperBanana) (Apache-2.0); key from [Google AI Studio](https://aistudio.google.com/apikey) or OpenRouter |
 | Exa / Tavily / Serply / Keenable | optional literature search backends (paid, except keyless Keenable) | `EXA_API_KEY`, `TAVILY_API_KEY`, `SERPLY_API_KEY`, `KEENABLE_API_KEY` | providers' dashboards |
 
 **PaperBanana setup (optional).** The wrapper in PaperOrchestra imports PaperBanana from
 `PAPERBANANA_PATH`, so it must run with a Python 3.12 environment where PaperBanana's requirements
-are installed:
+are installed (any user-writable directory works; `/opt` usually needs root):
 ```bash
-git clone https://github.com/dwzhu-pku/PaperBanana /opt/PaperBanana && cd /opt/PaperBanana
+git clone https://github.com/dwzhu-pku/PaperBanana ~/tools/PaperBanana && cd ~/tools/PaperBanana
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
-cp configs/model_config.template.yaml configs/model_config.yaml   # fill api_keys.google_api_key or openrouter_api_key
+cp configs/model_config.template.yaml configs/model_config.yaml   # gitignored; keys may stay empty here
+.venv/bin/python scripts/prepare_bench.py --tasks diagram         # reference diagrams, about 240 MB
 ```
+PaperBanana reads `GOOGLE_API_KEY` / `OPENROUTER_API_KEY` from the environment before its config
+file, so the key can stay in `secrets.env` with the others.
+
+Know the cost before you approve it. With the reference set installed, PaperOrchestra's wrapper
+runs PaperBanana's "auto" retrieval: for **each diagram** it sends the caption and method text of
+200 reference diagrams (about 3 M characters, roughly 0.7 M tokens) to the main model, then the
+planner, stylist, image model and up to `--max-critic-rounds` critic passes (default 3). Without
+the reference set, retrieval silently falls back to none: cheaper, but PaperBanana's authors advise
+against it.
+
+PaperBanana needs a **paid-tier** key. In our test on 2026-12-02, a free-tier Google AI Studio
+key had a quota of 0 for every Gemini image model. Its main-model limit of 250 k input tokens per
+minute was also below the size of the retrieval request. Enable billing on the key's Google Cloud
+project, or use an OpenRouter key with credit. Model names also differ per key: if the log shows
+`404 NOT_FOUND`, set `PAPERBANANA_MAIN_MODEL` / `PAPERBANANA_IMAGE_MODEL` (see
+[troubleshooting](troubleshooting.md)).
+
 PaperBanana sends idea and log text to the model provider you configured, so a study must opt in
 explicitly (step 1.2). ResearchOrchestra only lets it draw **conceptual diagrams**. Figures that
 show measured values always come from the evidence snapshot's recorded data and scripts.
@@ -137,7 +160,7 @@ budget:
   paid_services: [paperbanana]     # every paid/LLM-backed service an agent may call; [] = none
 manuscript:
   figure_backend: paperbanana      # default matplotlib; paperbanana needs it listed in paid_services
-  paperbanana_python: /opt/PaperBanana/.venv/bin/python
+  paperbanana_python: ~/tools/PaperBanana/.venv/bin/python
   venue: null                      # or {name, template, guidelines, anonymize} for a real venue
 profile_settings: { ... }          # vision-attention: identities, coordinate system, fixation units
 ```
@@ -145,7 +168,9 @@ Record the budget as your decision. `ro run` refuses to execute while the file d
 last accepted budget:
 ```bash
 ro decide budget --by "Your Name" --rationale "CPU pilot; PaperBanana approved for diagrams"
-ro doctor     # also runs PaperBanana's own --check-backend when figure_backend is paperbanana
+ro doctor     # with figure_backend: paperbanana it checks the approval, PaperBanana's own
+              # --check-backend, that its modules import, that each model has a provider key
+              # (names only) and that the reference diagrams are present
 ```
 
 ---
@@ -287,6 +312,13 @@ The export runs PaperOrchestra's own `init_workspace.py` and validators, builds 
 and writes a sidecar (`manuscript/ms-0001/ro/`) that maps every number back to its raw file. With
 no venue configured, you get a clearly labeled internal draft. Nothing is invented: no venue, no
 deadline, no authors.
+
+The writing packet states which external services the budget allows. If you change the budget or
+`figure_backend` after exporting (and record it with `ro decide budget`), prepare the packet again:
+```bash
+ro manuscript handoff ms-0001    # new packet T-0007; T-0006 is marked superseded and must not be executed
+```
+An unchanged packet is reused as is.
 
 ### 8.2 Write — 🤖 Claude Code (**new session** recommended)
 The writing pipeline is long and context-heavy, so start a fresh session with your keys loaded:

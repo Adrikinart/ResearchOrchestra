@@ -109,24 +109,60 @@ Last updated: 2026-12-02 (V1 build + README/tutorial presentation round). Kept a
   - fixed `ro --version`;
   - `ro status` no longer suggests `ro run` for imported NanoResearch plans.
 
+## PaperBanana test round (2026-12-02) — NO diagram generated (free-tier key has no image quota)
+- Installed PaperBanana `9ceea039be86dd40294361856a4b7bf097d9e2b7` (Apache-2.0) at `~/tools/PaperBanana`
+  (`/opt` is not writable here) with a Python 3.12 venv and `requirements.txt`. PaperBananaBench diagram
+  set downloaded (298 references, 237 MB). Its `configs/model_config.yaml` is the template, with keys empty and gitignored.
+- Test study: `ro demo run <scratchpad>/pbtest`, then `figure_backend: paperbanana`,
+  `paid_services: [paperbanana]`, `paperbanana_python`, `ro decide budget` (D-002) and `ro manuscript handoff`.
+- Verified without a key: wrapper → PaperBanana import → retriever loads the references → first model
+  call fails cleanly (`No API client available`, exit 1, no image written).
+- Findings and fixes:
+  - `ro doctor` passed PaperBanana with no key (`--check-backend` only checks the path). It now also
+    checks module import, a provider key per model (names only) and the presence of the references
+    (`adapters/paperorchestra.py: paperbanana_checks`).
+  - `ro manuscript handoff` reused an open packet even after the budget changed, so the packet still
+    said PaperBanana was not approved. Packets are now reused only when their content digest matches.
+    Otherwise the old one is marked `superseded` (with a banner in TASK.md) and a new one is created.
+  - `~` in `execution.python` / `manuscript.paperbanana_python` is now expanded.
+  - Cost: the wrapper hardcodes "auto" retrieval, which sends caption + method text of 200 references
+    (≈3 M characters, roughly 0.7 M tokens) to the main model per diagram. Documented in the tutorial.
+- Live attempts with the user's Google AI Studio key (loaded from `secrets.env`; logs checked for the key):
+  1. PaperBanana defaults → `404 NOT_FOUND` (`gemini-3.1-pro-preview` is not offered to this key).
+     The key's model list (names only) was read. Stopped.
+  2. `PAPERBANANA_MAIN_MODEL=gemini-3.8-flash`, `PAPERBANANA_IMAGE_MODEL=gemini-3.1-flash-image` →
+     retrieval `429` (free-tier limit 250 000 input tokens/min/model, request ≈0.7 M), planner `503` (high
+     demand), image model `429` (free-tier quota 0). Stopped; no image was written.
+  3. One-request probe of all 5 image models on the key: every one has a free-tier quota of 0.
+  - Upstream behaviour observed: PaperBanana continues after a failed stage (retrieval → 0 refs, planner
+    output = error placeholder) and still calls the image model, so a paid key could return exit 0 with a
+    meaningless figure. The writing packet now tells the agent to discard the image if the log contains
+    `All 5 attempts failed`.
+  - Documented in the tutorial (paid tier needed, model overrides) and troubleshooting (404, 429 free tier,
+    `KEY= value` leak).
+  - Secrets-file pitfall found and documented: with `KEY= value`, `source` runs the value as a command and
+    prints it. Editors may also reset the file mode from 600.
+- Pending: a paid-tier key (billing enabled on the Google Cloud project, or OpenRouter), then rerun the
+  diagram test (command in the 2026-12-02 transcript; output → `manuscript/ms-0001/workspace/figures/`).
+
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
 | --- | --- |
 | `./scripts/ci.sh` | passed (all steps below) |
 | `uv run ruff check src tests scripts` | All checks passed |
 | `uv run ro upstream sync && uv run ro upstream status` | both upstreams ok at the locked commits |
-| `uv run pytest -q -m "not upstream and not adapter and not acceptance"` | 33 passed |
-| `uv run pytest -q -m "upstream or adapter"` | 39 passed |
+| `uv run pytest -q -m "not upstream and not adapter and not acceptance"` | 36 passed |
+| `uv run pytest -q -m "upstream or adapter"` | 40 passed |
 | `uv run pytest -q -m acceptance` | 1 passed |
-| `uv run pytest -q` (all) | 73 passed |
+| `uv run pytest -q` (all) | 77 passed |
 | `uv run ro demo run <new dir>` | 9/9 steps ok, 23/23 checks, ~10 s CPU |
 | CLI path from a NanoResearch fixture to PaperOrchestra (inspect → import ×2 → exclude → freeze → export) | passed; re-import `changed: false`; fixture source byte-identical; log states runs were executed outside ResearchOrchestra |
 
 ## Verification levels (reported separately)
-1. **Offline core/demo checks — PASSED.** 33 core tests plus the CPU acceptance demo. No network,
+1. **Offline core/demo checks — PASSED.** 36 core tests plus the CPU acceptance demo. No network,
    model API, GPU or private data.
 2. **Adapter checks against pinned upstream scripts and constructed schema fixtures — PASSED.**
-   39 tests: the real PaperOrchestra scripts from the pinned copy, and NanoResearch import/prepare
+   40 tests: the real PaperOrchestra scripts from the pinned copy, and NanoResearch import/prepare
    against **constructed** fixtures derived from the pinned schemas.
 3. **Actual Claude-driven NanoResearch → PaperOrchestra run — NOT RUN end to end.**
    - **PaperOrchestra half: EXECUTED LIVE.** A Claude Code delegate in this session executed the
