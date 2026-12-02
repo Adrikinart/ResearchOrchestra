@@ -1,0 +1,108 @@
+"""Recorded researcher decisions for protected changes.
+
+A change to the agreed resource budget or to an experiment's protected evaluation
+protocol requires a recorded decision. Routine work inside the accepted plan does not.
+The accepted digests live in the state store as ``gov:*`` items.
+"""
+
+from __future__ import annotations
+
+from researchorchestra.errors import PolicyViolation, ROError
+from researchorchestra.project import Study
+from researchorchestra.schemas.records import Decision, ExperimentDefinition
+from researchorchestra.state import StageItem, State
+from researchorchestra.util import digest_obj, sha256_file, utcnow
+
+
+def budget_digest(study: Study) -> str:
+    return digest_obj(study.config.budget.model_dump(mode="json"))
+
+
+def protocol_digest(study: Study, defn: ExperimentDefinition) -> str:
+    path = study.abs(defn.protocol.path)
+    file_sha = sha256_file(path) if path.exists() else None
+    return digest_obj({
+        "protocol": defn.protocol.model_dump(mode="json"),
+        "protocol_file_sha256": file_sha,
+        "split_policy": defn.dataset.split_policy.model_dump(mode="json"),
+        "metrics": [m.model_dump(mode="json") for m in defn.metrics],
+        "dataset_id": defn.dataset.id,
+    })
+
+
+def write_decision(study: Study, st: State, *, subject: str, outcome: str, decided_by: str, role: str,
+                   rationale: str, protocol: bool = False, scope: bool = False, budget: bool = False) -> Decision:
+    if not rationale.strip():
+        raise ROError("a decision requires a rationale")
+    did = st.next_id("D")
+    dec = Decision(id=did, subject=subject, outcome=outcome, decided_by=decided_by, role=role,
+                   rationale=rationale, at=utcnow(), changes_protected_protocol=protocol,
+                   changes_scope=scope, changes_budget=budget)
+    path = study.p("reviews") / "decisions" / f"{did}.yaml"
+    study.save_yaml(path, dec)
+    return dec
+
+
+def accept_budget(study: Study, st: State, decided_by: str, rationale: str, role: str = "researcher") -> Decision:
+    if role != "researcher":
+        raise PolicyViolation("budget changes require a researcher decision (role=researcher)")
+    dec = write_decision(study, st, subject="budget", outcome="accepted", decided_by=decided_by, role=role,
+                         rationale=rationale, budget=True)
+    st.upsert(StageItem(id="gov:budget", kind="governance", status="completed", fingerprint=budget_digest(study),
+                        completed_at=utcnow(), detail={"decision": dec.id}))
+    return dec
+
+
+def accept_protocol(study: Study, st: State, defn: ExperimentDefinition, decided_by: str, rationale: str,
+                    role: str = "researcher") -> Decision:
+    if role != "researcher":
+        raise PolicyViolation("protected protocol changes require a researcher decision (role=researcher)")
+    dec = write_decision(study, st, subject=f"{defn.id}:protocol", outcome="accepted", decided_by=decided_by,
+                         role=role, rationale=rationale, protocol=True)
+    st.upsert(StageItem(id=f"gov:protocol:{defn.id}", kind="governance", status="completed",
+                        fingerprint=protocol_digest(study, defn), completed_at=utcnow(),
+                        detail={"decision": dec.id}))
+    return dec
+
+
+def check_budget(study: Study, st: State) -> None:
+    item = st.items.get("gov:budget")
+    if item is None:
+        raise PolicyViolation("no accepted resource budget is recorded",
+                              hint="ro decide budget --by <name> --rationale <text>")
+    if item.fingerprint != budget_digest(study):
+        raise PolicyViolation(
+            "the resource budget in researchorchestra.yaml differs from the last accepted budget",
+            hint="record a researcher decision: ro decide budget --by <name> --rationale <text>")
+
+
+def check_protocol(study: Study, st: State, defn: ExperimentDefinition) -> None:
+    """First execution freezes the protocol; later changes need a recorded decision."""
+    key = f"gov:protocol:{defn.id}"
+    item = st.items.get(key)
+    current = protocol_digest(study, defn)
+    if item is None:
+        st.upsert(StageItem(id=key, kind="governance", status="completed", fingerprint=current,
+                            completed_at=utcnow(), detail={"frozen_on_first_execution": True}))
+        return
+    if item.fingerprint != current:
+        raise PolicyViolation(
+            f"the protected evaluation protocol of {defn.id} (protocol document, split policy, metric definitions "
+            "or dataset id) changed after execution started",
+            hint=f"record a researcher decision: ro decide protocol {defn.id} --by <name> --rationale <text>")
+
+
+def check_definition_budget(study: Study, defn: ExperimentDefinition) -> list[str]:
+    b = study.config.budget
+    problems = []
+    if len(defn.seeds) > b.max_seeds_per_condition:
+        problems.append(f"{len(defn.seeds)} seeds exceed budget.max_seeds_per_condition={b.max_seeds_per_condition}")
+    if defn.resources.timeout_seconds > b.max_run_timeout_seconds:
+        problems.append(f"timeout {defn.resources.timeout_seconds}s exceeds budget.max_run_timeout_seconds="
+                        f"{b.max_run_timeout_seconds}")
+    n_runs = len(defn.seeds) * len(defn.conditions)
+    if n_runs > b.max_runs_per_experiment:
+        problems.append(f"{n_runs} runs exceed budget.max_runs_per_experiment={b.max_runs_per_experiment}")
+    if defn.resources.device == "gpu" and not b.allow_gpu:
+        problems.append("GPU execution requested but budget.allow_gpu is false")
+    return problems

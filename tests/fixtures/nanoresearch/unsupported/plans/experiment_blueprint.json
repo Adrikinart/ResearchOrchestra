@@ -1,0 +1,11 @@
+{
+  "experiment_name": "something else",
+  "runs": [
+    {
+      "name": "a"
+    }
+  ],
+  "config": {
+    "lr": 0.1
+  }
+}

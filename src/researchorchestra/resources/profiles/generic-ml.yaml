@@ -1,0 +1,11 @@
+# Generic ML profile: no domain-specific identity fields.
+profile: generic-ml
+description: Generic machine-learning study (regression, classification, representation learning).
+identity_fields: []
+metric_catalog:
+  - {name: mse, definition: "mean squared error", units: "squared target units", direction: minimize}
+  - {name: mae, definition: "mean absolute error", units: "target units", direction: minimize}
+  - {name: accuracy, definition: "fraction of correct predictions", units: "fraction", direction: maximize}
+notes: >-
+  Metric catalog entries are suggestions; each experiment definition declares its own metrics,
+  units, split, aggregation and unit of analysis.

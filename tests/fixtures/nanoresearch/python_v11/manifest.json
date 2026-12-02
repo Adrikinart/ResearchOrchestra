@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.1",
+  "session_id": "py11fixture01",
+  "topic": "Adaptive dropout for small tabular classifiers (constructed fixture topic)",
+  "pipeline_mode": "deep",
+  "paper_mode": "original_research",
+  "current_stage": "FIGURE_GEN",
+  "stages": {
+    "INIT": {
+      "stage": "INIT",
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z",
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "IDEATION": {
+      "stage": "IDEATION",
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z",
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "PLANNING": {
+      "stage": "PLANNING",
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z",
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "SETUP": {
+      "stage": "SETUP",
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z",
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "CODING": {
+      "stage": "CODING",
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z",
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "EXECUTION": {
+      "stage": "EXECUTION",
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z",
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "ANALYSIS": {
+      "stage": "ANALYSIS",
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z",
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "FIGURE_GEN": {
+      "stage": "FIGURE_GEN",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "WRITING": {
+      "stage": "WRITING",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "REVIEW": {
+      "stage": "REVIEW",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "FORMAT_FIX": {
+      "stage": "FORMAT_FIX",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    }
+  },
+  "artifacts": [
+    {
+      "name": "ideation_output",
+      "path": "papers/ideation_output.json",
+      "stage": "IDEATION",
+      "created_at": "2026-03-18T10:00:00Z",
+      "checksum": "dc82c929fa809e06bda31b41302e7a65"
+    },
+    {
+      "name": "experiment_blueprint",
+      "path": "plans/experiment_blueprint.json",
+      "stage": "PLANNING",
+      "created_at": "2026-03-18T10:00:00Z",
+      "checksum": "6aa6be6928fbf10774311f900b00c4d9"
+    },
+    {
+      "name": "execution_output",
+      "path": "plans/execution_output.json",
+      "stage": "EXECUTION",
+      "created_at": "2026-03-18T10:00:00Z",
+      "checksum": "43dcececa5907343fc85a3a918d5a728"
+    }
+  ],
+  "config_snapshot": {
+    "execution_profile": "local_quick"
+  },
+  "created_at": "2026-03-18T10:00:00Z",
+  "updated_at": "2026-03-18T10:00:00Z"
+}

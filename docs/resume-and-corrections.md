@@ -1,0 +1,59 @@
+# Resume, invalidation and corrections
+
+## Resume (`ro resume`)
+`ro resume` never re-executes completed runs. It performs four steps:
+
+1. **Reconciles attempts left `running`.** The recorded process must match PID, start time (from
+   `/proc/<pid>/stat`), boot id and host; a bare PID is never trusted.
+   - Live → the run is reported as still running, and `ro run` will skip it (no duplicate).
+   - Dead or reused PID → the attempt becomes `interrupted`, exit status unknown. Output files found
+     at that point are hashed and preserved but not trusted.
+2. **Adopts published-but-unrecorded artifacts.** A crash after the atomic rename of a snapshot or
+   manuscript, but before the state update, is detected. The snapshot is re-verified against its
+   `MANIFEST.json` before adoption. Unpublished `.staging-*` directories are removed.
+3. **Refreshes staleness** of snapshots and exports.
+4. **Lists the next valid actions.**
+
+`ro run <exp>` after an interruption executes only runs without a current valid attempt. A new
+attempt after a failure or interruption carries `retry_of`. `max_attempts_per_run` limits retries
+while the inputs are unchanged.
+
+## What invalidates what
+A run's fingerprint is the digest of:
+- the execution-relevant definition fields (protocol ref, dataset spec, command, config path,
+  metric specs, source paths, that condition);
+- the protocol document hash;
+- the base config hash;
+- the dataset manifest hash (which embeds file and split-manifest hashes);
+- the source digest of `source_paths`;
+- the seed.
+
+| Change | Effect |
+| --- | --- |
+| a condition's overrides, the base config, the command, metric specs | that experiment's affected runs → `stale` |
+| `src/` (or the definition's `source_paths`) | runs of experiments using those paths → `stale` |
+| split manifest or dataset files (re-registered) | runs of every experiment using that dataset → `stale` |
+| protocol document / split policy / metric definitions / dataset id | `stale` **and** `ro run` refuses until `ro decide protocol <exp>` |
+| budget in `researchorchestra.yaml` | `ro run` refuses until `ro decide budget` |
+| PaperOrchestra revision installed in the study | manuscripts exported at the old revision fail release condition R12 |
+| adding seeds or conditions | only the new runs are pending; existing runs stay valid |
+
+Stale reasons name the changed inputs (`ro status`). A snapshot whose run fingerprints no longer
+match is "not current" and becomes `stale` in state on `ro resume`; manuscripts that use it are
+marked stale too. Unrelated experiments, snapshots and manuscripts are untouched (tested in
+`tests/test_evidence_invalidation.py`).
+
+## Corrections create versions
+- Results are never edited. Fix code, config or data, then `ro run` (the old attempts stay), then
+  `ro evidence freeze` → a **new** snapshot with `supersedes: <old>`.
+- Old snapshots stay on disk, read-only and verifiable; `ro status` shows `superseded_by`.
+- A new snapshot never alters historical manuscripts. `ro manuscript export --snapshot <new>` creates
+  a new `ms-NNNN`. `ro status` shows which manuscript uses which snapshot and whether it is current
+  for the active study.
+- Excluding a bad run: `ro attempt exclude <exp> <attempt> --reason ... --by ...`. It disappears from
+  summaries, stays in the run-accounting table and records, and a re-freeze produces a new snapshot.
+- Repeating an import, freeze or export with unchanged content is idempotent (same id, nothing written).
+
+## Concurrency
+All state and evidence mutations are serialized by the project lock. Parallel agent tasks write to
+separate task output paths and return to the orchestrator; `ro task complete` validates each one.

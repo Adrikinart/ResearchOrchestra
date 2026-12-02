@@ -1,0 +1,9 @@
+# Base configuration for exp-001 (synthetic demo). Condition overrides and the seed are merged by
+# ResearchOrchestra into a per-attempt resolved config.
+data_csv: data/synthetic_linear_v1.csv
+splits_json: data/splits_v1.json
+lr: 0.01
+epochs: 200
+batch_size: 8
+weight_decay: 0.0
+bootstrap_resamples: 1000

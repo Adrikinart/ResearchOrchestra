@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "profile": {
+      "default": "generic-ml",
+      "title": "Profile",
+      "type": "string"
+    },
+    "researchorchestra_version": {
+      "title": "Researchorchestra Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "created_at",
+    "researchorchestra_version"
+  ],
+  "title": "Project",
+  "type": "object"
+}

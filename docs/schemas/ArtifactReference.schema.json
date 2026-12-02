@@ -1,0 +1,83 @@
+{
+  "additionalProperties": false,
+  "description": "A content-addressed reference to a file. ``path`` is relative to the study root\nfor ``storage == 'study'`` and absolute (or URI) for ``external`` storage.",
+  "properties": {
+    "path": {
+      "title": "Path",
+      "type": "string"
+    },
+    "sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sha256"
+    },
+    "bytes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bytes"
+    },
+    "role": {
+      "default": "artifact",
+      "title": "Role",
+      "type": "string"
+    },
+    "storage": {
+      "default": "study",
+      "enum": [
+        "study",
+        "external",
+        "snapshot"
+      ],
+      "title": "Storage",
+      "type": "string"
+    },
+    "hash_scope": {
+      "default": "sha256 of full file bytes",
+      "title": "Hash Scope",
+      "type": "string"
+    },
+    "immutable_location": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Immutable Location"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "title": "ArtifactReference",
+  "type": "object"
+}

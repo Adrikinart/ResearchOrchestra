@@ -1,0 +1,530 @@
+{
+  "$defs": {
+    "AnalysisKind": {
+      "enum": [
+        "confirmatory",
+        "exploratory"
+      ],
+      "title": "AnalysisKind",
+      "type": "string"
+    },
+    "CommandSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "argv": {
+          "description": "Argument vector; placeholders {python} {seed} {condition} {output_dir} {config} {study}",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv",
+          "type": "array"
+        },
+        "cwd": {
+          "default": ".",
+          "title": "Cwd",
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Non-secret environment overrides",
+          "title": "Env",
+          "type": "object"
+        },
+        "output_contract": {
+          "$ref": "#/$defs/OutputContract"
+        }
+      },
+      "required": [
+        "argv"
+      ],
+      "title": "CommandSpec",
+      "type": "object"
+    },
+    "Comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "baseline_vs_variant",
+            "ablation",
+            "multi_condition"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "baseline": {
+          "title": "Baseline",
+          "type": "string"
+        },
+        "treatments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Treatments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "description",
+        "baseline",
+        "treatments"
+      ],
+      "title": "Comparison",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "baseline",
+            "treatment",
+            "ablation",
+            "control"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "config_overrides": {
+          "additionalProperties": true,
+          "title": "Config Overrides",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "role"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "DatasetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "manifest": {
+          "description": "Study-relative path to the dataset manifest (data/manifests/<id>.json)",
+          "title": "Manifest",
+          "type": "string"
+        },
+        "split_policy": {
+          "$ref": "#/$defs/SplitPolicy"
+        }
+      },
+      "required": [
+        "id",
+        "manifest",
+        "split_policy"
+      ],
+      "title": "DatasetSpec",
+      "type": "object"
+    },
+    "Direction": {
+      "enum": [
+        "minimize",
+        "maximize",
+        "none",
+        "unknown"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "MetricSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "definition": {
+          "title": "Definition",
+          "type": "string"
+        },
+        "units": {
+          "title": "Units",
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/Direction"
+        },
+        "split": {
+          "title": "Split",
+          "type": "string"
+        },
+        "aggregation": {
+          "description": "How the per-run value is computed, e.g. 'mean over test examples'",
+          "title": "Aggregation",
+          "type": "string"
+        },
+        "unit_of_analysis": {
+          "description": "What one independent unit is, e.g. 'test example'",
+          "title": "Unit Of Analysis",
+          "type": "string"
+        },
+        "primary": {
+          "default": false,
+          "title": "Primary",
+          "type": "boolean"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "display_decimals": {
+          "default": 4,
+          "maximum": 12,
+          "minimum": 0,
+          "title": "Display Decimals",
+          "type": "integer"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "required": [
+        "name",
+        "definition",
+        "units",
+        "direction",
+        "split",
+        "aggregation",
+        "unit_of_analysis"
+      ],
+      "title": "MetricSpec",
+      "type": "object"
+    },
+    "OutputContract": {
+      "additionalProperties": false,
+      "properties": {
+        "metrics_file": {
+          "default": "metrics.json",
+          "title": "Metrics File",
+          "type": "string"
+        },
+        "required_files": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Files",
+          "type": "array"
+        }
+      },
+      "title": "OutputContract",
+      "type": "object"
+    },
+    "ProtocolRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "path"
+      ],
+      "title": "ProtocolRef",
+      "type": "object"
+    },
+    "ResourceLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "device": {
+          "default": "cpu",
+          "enum": [
+            "cpu",
+            "gpu"
+          ],
+          "title": "Device",
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "default": 120,
+          "exclusiveMinimum": 0,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "max_attempts_per_run": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Max Attempts Per Run",
+          "type": "integer"
+        },
+        "cpu_threads": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Cpu Threads",
+          "type": "integer"
+        },
+        "max_parallel": {
+          "const": 1,
+          "default": 1,
+          "title": "Max Parallel",
+          "type": "integer"
+        }
+      },
+      "title": "ResourceLimits",
+      "type": "object"
+    },
+    "SplitPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        },
+        "protected_splits": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Protected Splits",
+          "type": "array"
+        },
+        "selection_split": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "val",
+          "description": "Split used for any model selection",
+          "title": "Selection Split"
+        },
+        "grouping_keys": {
+          "description": "Identities that must not cross splits (e.g. subject, scene)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Grouping Keys",
+          "type": "array"
+        },
+        "frozen": {
+          "default": true,
+          "title": "Frozen",
+          "type": "boolean"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "SplitPolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^exp-[0-9]{3,}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "hypothesis_id": {
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "protocol": {
+      "$ref": "#/$defs/ProtocolRef"
+    },
+    "analysis_kind": {
+      "$ref": "#/$defs/AnalysisKind",
+      "default": "confirmatory"
+    },
+    "comparison": {
+      "$ref": "#/$defs/Comparison"
+    },
+    "conditions": {
+      "items": {
+        "$ref": "#/$defs/Condition"
+      },
+      "minItems": 1,
+      "title": "Conditions",
+      "type": "array"
+    },
+    "dataset": {
+      "$ref": "#/$defs/DatasetSpec"
+    },
+    "command": {
+      "$ref": "#/$defs/CommandSpec"
+    },
+    "config": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Study-relative path to the base configuration file",
+      "title": "Config"
+    },
+    "metrics": {
+      "items": {
+        "$ref": "#/$defs/MetricSpec"
+      },
+      "minItems": 1,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "seeds": {
+      "description": "Seeds per condition; null is allowed only for imported runs whose seed was not recorded",
+      "items": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Seeds",
+      "type": "array"
+    },
+    "resources": {
+      "$ref": "#/$defs/ResourceLimits"
+    },
+    "source_paths": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Source Paths",
+      "type": "array"
+    },
+    "status": {
+      "default": "defined",
+      "enum": [
+        "defined",
+        "needs_definition",
+        "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "origin": {
+      "additionalProperties": true,
+      "title": "Origin",
+      "type": "object"
+    },
+    "upstream_link": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Link to an upstream workspace whose execution status must be respected",
+      "title": "Upstream Link"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "hypothesis_id",
+    "protocol",
+    "comparison",
+    "conditions",
+    "dataset",
+    "command",
+    "metrics",
+    "seeds"
+  ],
+  "title": "ExperimentDefinition",
+  "type": "object"
+}

@@ -1,0 +1,338 @@
+{
+  "$defs": {
+    "AnalysisKind": {
+      "enum": [
+        "confirmatory",
+        "exploratory"
+      ],
+      "title": "AnalysisKind",
+      "type": "string"
+    },
+    "DataNature": {
+      "enum": [
+        "synthetic",
+        "real_world",
+        "unknown"
+      ],
+      "title": "DataNature",
+      "type": "string"
+    },
+    "Direction": {
+      "enum": [
+        "minimize",
+        "maximize",
+        "none",
+        "unknown"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "ProvenanceCategory": {
+      "enum": [
+        "fresh_execution",
+        "imported_historical",
+        "test_fixture"
+      ],
+      "title": "ProvenanceCategory",
+      "type": "string"
+    },
+    "SourceLocation": {
+      "additionalProperties": false,
+      "description": "Precise location of a value inside an artifact.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "JSON pointer (RFC 6901) or 'csv:row=..,col=..'",
+          "title": "Pointer"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "SourceLocation",
+      "type": "object"
+    },
+    "Uncertainty": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "ci",
+            "std",
+            "sem",
+            "iqr",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. 0.95 for a 95% interval",
+          "title": "Level"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "method": {
+          "description": "How the estimate was actually computed",
+          "title": "Method",
+          "type": "string"
+        },
+        "n_resamples": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "N Resamples"
+        }
+      },
+      "required": [
+        "kind",
+        "method"
+      ],
+      "title": "Uncertainty",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+    },
+    "attempt_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Attempt Id"
+    },
+    "condition_id": {
+      "title": "Condition Id",
+      "type": "string"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Seed"
+    },
+    "metric": {
+      "title": "Metric",
+      "type": "string"
+    },
+    "metric_version": {
+      "title": "Metric Version",
+      "type": "string"
+    },
+    "definition": {
+      "title": "Definition",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Value"
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Missing Reason"
+    },
+    "units": {
+      "title": "Units",
+      "type": "string"
+    },
+    "direction": {
+      "$ref": "#/$defs/Direction"
+    },
+    "split": {
+      "title": "Split",
+      "type": "string"
+    },
+    "aggregation": {
+      "title": "Aggregation",
+      "type": "string"
+    },
+    "n_units": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "N Units"
+    },
+    "unit_kind": {
+      "title": "Unit Kind",
+      "type": "string"
+    },
+    "uncertainty": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Uncertainty"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source": {
+      "$ref": "#/$defs/SourceLocation"
+    },
+    "derived_from": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Derived From",
+      "type": "array"
+    },
+    "provenance_category": {
+      "$ref": "#/$defs/ProvenanceCategory"
+    },
+    "data_nature": {
+      "$ref": "#/$defs/DataNature"
+    },
+    "analysis_kind": {
+      "$ref": "#/$defs/AnalysisKind",
+      "default": "confirmatory"
+    },
+    "display_decimals": {
+      "default": 4,
+      "title": "Display Decimals",
+      "type": "integer"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "experiment_id",
+    "attempt_id",
+    "condition_id",
+    "seed",
+    "metric",
+    "metric_version",
+    "definition",
+    "value",
+    "units",
+    "direction",
+    "split",
+    "aggregation",
+    "n_units",
+    "unit_kind",
+    "source",
+    "provenance_category",
+    "data_nature"
+  ],
+  "title": "MetricRecord",
+  "type": "object"
+}

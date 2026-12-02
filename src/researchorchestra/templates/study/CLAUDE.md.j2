@@ -1,0 +1,42 @@
+# {{ name }} — ResearchOrchestra study
+
+Managed by ResearchOrchestra {{ version }} (profile `{{ profile }}`). The `ro` CLI owns state,
+execution records, hashes, evidence snapshots, exports and audits. You do the reasoning work
+(literature, hypotheses, code, analysis, writing, semantic review) through task packets, and the
+CLI validates and records the results. Never edit `.researchorchestra/state.json` by hand.
+
+## Start here
+Run `ro status` (or `/research-status`): it lists awaiting tasks, stale work and next actions.
+
+## Routing
+| Goal | Skill |
+| --- | --- |
+| Configure the study, check integrations | `/research-init` |
+| Question, hypothesis, protocol, experiment definition | `/research-plan` |
+| Write or adapt model code for a definition | `/research-implement` |
+| Execute runs with provenance | `/research-experiment` |
+| Interpret a frozen snapshot | `/research-analyze` |
+| Freeze evidence, export PaperOrchestra inputs | `/research-export` |
+| Write the manuscript (PaperOrchestra handoff) | `/research-write` |
+| Review passes, findings, follow-up proposals | `/research-review` |
+| Status, resume, next actions | `/research-status` |
+
+## Non-negotiable rules
+- Never fabricate measurements, completed runs, citations, baseline reproductions or significance.
+- Numbers reach text only via recorded runs → `ro evidence freeze` → exported logs or cell maps.
+- Launch experiments only with `ro run <exp-id>`; a script you run by hand is not evidence.
+- Keep hypotheses, proposals, measurements, interpretations and literature claims distinct.
+- Never tune or select on protected test splits; label exploratory analyses.
+- Do not modify `evidence/`, recorded `results/` outputs, or exported `manuscript/*/workspace/inputs/`.
+- Protected protocol, scope or budget changes need a recorded researcher decision (`ro decide ...`).
+- A proposal never launches training; acceptance (`ro proposal decide`) only creates a definition.
+- Finish every agent task with `ro task complete <task-id>`; creating a task is not doing it.
+
+## Upstream integrations (pinned)
+- PaperOrchestra skills are installed under `.claude/skills/` at the revision in
+  `.researchorchestra/vendor/paperorchestra/VENDOR.json`; resolve its `skills/...` paths against `.claude/`.
+  Load them by explicit path from task packets; same-named skills in `~/.claude/skills` may differ.
+- NanoResearch instructions are reference-only in `.researchorchestra/vendor/nanoresearch/reference/`.
+  Do not use its SLURM defaults, unbounded installs/downloads, or `~/.nanoresearch` workspace discovery.
+
+Details: `.researchorchestra/reference/` (scientific-policy.md, data-contracts.md, handoff-protocol.md).

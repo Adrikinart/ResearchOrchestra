@@ -1,0 +1,139 @@
+"""Study configuration (``researchorchestra.yaml``)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from researchorchestra import SCHEMA_VERSION
+from researchorchestra.util import atomic_write_text, dump_yaml, read_yaml
+
+CONFIG_FILE = "researchorchestra.yaml"
+
+
+class _M(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ProjectSection(_M):
+    id: str
+    name: str
+    profile: str = "generic-ml"
+
+
+class PathsSection(_M):
+    research: str = "research"
+    src: str = "src"
+    configs: str = "configs"
+    data: str = "data"
+    experiments: str = "experiments"
+    results: str = "results"
+    evidence: str = "evidence"
+    manuscript: str = "manuscript"
+    reviews: str = "reviews"
+
+
+DEFAULT_ENV_ALLOWLIST = [
+    "PYTHONHASHSEED", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+    "CUDA_VISIBLE_DEVICES", "CUBLAS_WORKSPACE_CONFIG", "CONDA_DEFAULT_ENV", "VIRTUAL_ENV",
+    "LANG", "TZ",
+]
+
+
+class ExecutionSection(_M):
+    backend: Literal["local"] = "local"
+    python: str = Field(description="Interpreter substituted for {python} in experiment argv")
+    env_allowlist: list[str] = Field(default_factory=lambda: list(DEFAULT_ENV_ALLOWLIST))
+    package_allowlist: list[str] = Field(default_factory=lambda: ["numpy", "scipy", "torch", "scikit-learn", "pandas", "matplotlib"])
+    kill_grace_seconds: float = 5.0
+    cluster: dict[str, Any] | None = Field(
+        default=None, description="Reserved extension point (e.g. SLURM). Not implemented in V1.")
+
+
+class BudgetSection(_M):
+    """Agreed resource budget. Changing it requires a recorded researcher decision."""
+
+    device: Literal["cpu", "gpu"] = "cpu"
+    allow_gpu: bool = False
+    max_seeds_per_condition: int = 3
+    max_run_timeout_seconds: int = 300
+    max_runs_per_experiment: int = 12
+    allow_network_downloads: bool = False
+    paid_services: list[str] = Field(default_factory=list)
+
+
+class PolicySection(_M):
+    imported_historical_runs: Literal["label", "exclude"] = "label"
+    require_frozen_splits: bool = True
+    require_protected_split: bool = True
+    forbid_secrets_in_argv: bool = True
+    scientific_policy_file: str = ".researchorchestra/reference/scientific-policy.md"
+
+
+class EvidenceSection(_M):
+    materialize_max_bytes: int = 5_000_000
+    render_figures: bool = True
+
+
+class VenueSection(_M):
+    name: str
+    template: str = Field(description="Study-relative path to the venue LaTeX template (copied verbatim)")
+    guidelines: str = Field(description="Study-relative path to venue guidelines markdown (copied verbatim)")
+    anonymize: bool = True
+
+
+class ManuscriptSection(_M):
+    venue: VenueSection | None = None
+    default_profile: Literal["internal-draft"] = "internal-draft"
+    target_pages_internal: int = 8
+    literature_cutoff_date: str | None = None
+
+
+class ReleaseSection(_M):
+    required_experiments: list[str] = Field(default_factory=list)
+    allow_noncurrent_snapshot: bool = False
+    block_on_any_unsupported_claim: bool = True
+    require_snapshot_scientific_review: bool = True
+    require_human_semantic_review: bool = True
+    verified_citation_sources: list[str] = Field(
+        default_factory=lambda: ["semantic_scholar"],
+        description="citation_pool.json verified_via values accepted as verified (io-contract documents semantic_scholar)")
+
+
+class IntegrationSection(_M):
+    paperorchestra_enabled: bool = True
+    nanoresearch_enabled: bool = True
+    nanoresearch_workspaces: list[str] = Field(
+        default_factory=list, description="Explicit NanoResearch workspace paths linked to this study")
+
+
+class StudyConfig(_M):
+    schema_version: str = SCHEMA_VERSION
+    project: ProjectSection
+    paths: PathsSection = Field(default_factory=PathsSection)
+    execution: ExecutionSection
+    budget: BudgetSection = Field(default_factory=BudgetSection)
+    policy: PolicySection = Field(default_factory=PolicySection)
+    evidence: EvidenceSection = Field(default_factory=EvidenceSection)
+    manuscript: ManuscriptSection = Field(default_factory=ManuscriptSection)
+    release: ReleaseSection = Field(default_factory=ReleaseSection)
+    integrations: IntegrationSection = Field(default_factory=IntegrationSection)
+    profile_settings: dict[str, Any] = Field(default_factory=dict)
+
+
+def load_config(root: Path) -> StudyConfig:
+    data = read_yaml(root / CONFIG_FILE) or {}
+    return StudyConfig.model_validate(data)
+
+
+HEADER = (
+    "# ResearchOrchestra study configuration.\n"
+    "# Paths are relative to this file. Budget and protected-protocol changes require a\n"
+    "# recorded researcher decision (see .researchorchestra/reference/scientific-policy.md).\n"
+)
+
+
+def save_config(root: Path, cfg: StudyConfig) -> None:
+    atomic_write_text(root / CONFIG_FILE, HEADER + dump_yaml(cfg.model_dump(mode="json")))

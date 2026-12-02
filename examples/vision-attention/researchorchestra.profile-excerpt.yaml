@@ -1,0 +1,30 @@
+# Excerpt of researchorchestra.yaml for a gaze study (EDIT every placeholder).
+project:
+  profile: vision-attention
+execution:
+  python: /path/to/conda/envs/gaze/bin/python      # interpreter that has your model code dependencies
+budget:
+  device: cpu              # switching to gpu requires allow_gpu: true AND `ro decide budget ...`
+  allow_gpu: false
+  max_seeds_per_condition: 3
+  max_run_timeout_seconds: 300
+  allow_network_downloads: false
+manuscript:
+  venue: null              # or {name, template: venue/template.tex, guidelines: venue/guidelines.md, anonymize: true}
+release:
+  required_experiments: []   # e.g. [exp-001, exp-002] once the main comparison and ablation exist
+profile_settings:
+  identity_fields: [subject_id, scene_id, image_id, sequence_id, task_condition]
+  grouping_constraints:
+    default_grouping_keys: [subject_id]
+  coordinate_system:
+    description: "image pixels, origin top-left, x right, y down"   # EDIT
+    image_resolution: [1920, 1080]                                   # EDIT
+    degrees_of_visual_angle: null                                    # EDIT pixels/degree if known
+  fixation:
+    duration_units: ms
+    detection_algorithm: "EDIT: algorithm + thresholds + cited implementation"
+  paths:
+    raw_gaze_root: /path/to/external/gaze      # referenced by dataset manifests, never copied
+    stimuli_root: /path/to/external/stimuli
+    checkpoints_root: /path/to/external/checkpoints

@@ -1,0 +1,55 @@
+{
+  "main_results": [
+    {
+      "method_name": "Gated Feature Mixer",
+      "dataset": "fixture-dataset",
+      "is_proposed": true,
+      "metrics": [
+        {
+          "metric_name": "Accuracy",
+          "value": 0.87,
+          "std": 0.01,
+          "num_runs": 2
+        },
+        {
+          "metric_name": "F1-macro",
+          "value": 0.85,
+          "std": 0.012,
+          "num_runs": 2
+        }
+      ]
+    },
+    {
+      "method_name": "Logistic Regression",
+      "dataset": "fixture-dataset",
+      "is_proposed": false,
+      "metrics": [
+        {
+          "metric_name": "Accuracy",
+          "value": 0.81,
+          "std": 0.008,
+          "num_runs": 2
+        },
+        {
+          "metric_name": "F1-macro",
+          "value": 0.79,
+          "std": 0.009,
+          "num_runs": 2
+        }
+      ]
+    }
+  ],
+  "ablation_results": [
+    {
+      "variant_name": "w/o gate",
+      "metrics": [
+        {
+          "metric_name": "Accuracy",
+          "value": 0.83,
+          "std": 0.011,
+          "num_runs": 2
+        }
+      ]
+    }
+  ]
+}

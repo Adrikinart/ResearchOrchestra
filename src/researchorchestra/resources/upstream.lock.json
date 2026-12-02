@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "description": "Pinned upstream revisions used by ResearchOrchestra. Update only via `ro upstream update <name> --ref <ref> --accept` after compatibility checks.",
+  "upstreams": {
+    "nanoresearch": {
+      "url": "https://github.com/OpenRaiser/NanoResearch.git",
+      "checkout_dirname": "NanoResearch",
+      "role": "research planning, implementation, experiments and analysis (agent-mediated stages; artifact import)",
+      "license": {
+        "file": "LICENSE",
+        "spdx": "MIT",
+        "sha256": "27fd3ce78cfaa49c94760684830385f60846eb69368908f92567d8c318e03d65"
+      },
+      "verified_files": {
+        ".claude/commands/analysis.md": "99d638ff003d2083281dd6540aaf0e4aed934538e4bbfcfdfd0c8312806672c9",
+        ".claude/commands/experiment.md": "480eb20ac0c08d10a352bba3924fe08e55b8ed99468f11952dcc370c249b2c78",
+        ".claude/commands/ideation.md": "cb0285bab312495b1e64b340b824b148f2259d9a20e1552c6d4b9ca7fb150620",
+        ".claude/commands/planning.md": "2c13fb4b3a685ad64ef02432a827d831e79168dd939f6fd25892f8996c063922",
+        ".claude/commands/research.md": "1d31e1512ac2a23f045a85d6e9573e8419e1588d75e195a184c5e2c9feadd876",
+        ".claude/commands/resume.md": "abc0c9780a58fd631470fceb917a99d3cb7fe708406e786526d89632385265e4",
+        ".claude/commands/review.md": "2c720acfedd5c50bfd1dc24f16e86953390d0db134b1121fb0cc9c7db289117c",
+        ".claude/commands/status.md": "c3b1271761a1926ce30db70c0edd7ac3a19fb527a622d40e55707ce466e9adc8",
+        ".claude/commands/writing.md": "42555be4269a87bc8f14dfb267fff8411488fb68ecc3a0b072a7ca7f6eab9b36",
+        "AGENTS.md": "977f1ee8565c5819772ffd78c77f378090fbfd77e10f2ab16d02c67d51861995",
+        "CLAUDE.md": "70eae37d1294241e2012c3a89f68fdd92d7841742fe1c77faae6441380854bfa",
+        "LICENSE": "27fd3ce78cfaa49c94760684830385f60846eb69368908f92567d8c318e03d65",
+        "nanoresearch/agents/analysis/__init__.py": "f9f83db95a321085072232eda8cfe64d573dc00b5b54fe70c38feb8b4a55b0a4",
+        "nanoresearch/agents/coding_helpers.py": "d8991a03b8482b78e2bf8232bc2129695b2ebcaf87ad8191d681ffc71c4d7c2f",
+        "nanoresearch/agents/execution/__init__.py": "2bb3978782e713876bf72667ce87fecfdea0287ab48eed00782861e28f147e25",
+        "nanoresearch/agents/execution/_result_collector_helpers.py": "5460aa69a6456849d718f88d1e29b6f6d307960db2630fb4555ccbcc1a298485",
+        "nanoresearch/cli.py": "fe55495bb2b080f400b8b335043d0f5cd748fa16b3da1d3ef5d3ce3047ca13cb",
+        "nanoresearch/cli_commands.py": "5901d06b12ca8c61edcd7117001611ad69d0c3b60e82559c6078b46465c5a33c",
+        "nanoresearch/pipeline/workspace.py": "908e0e8f125069213d0f8509ff4cdfa7a7c20bbb34bc6d9b56bbbbbbb92a0f32",
+        "nanoresearch/schemas/experiment.py": "73fa03a8483236152c44e10dd1b91c6cc2a15a6758446725eada3012857d688a",
+        "nanoresearch/schemas/manifest.py": "10db1710d0fdf4f5839e054be1ea68e03bca3893e41ef1618e86ccbc76b7d0ef",
+        "pyproject.toml": "5505d70fb4d95f5526b7cc2afaa18f29f617deb6562af78f549427ce072b3a23",
+        "skills/nanoresearch-experiment/SKILL.md": "a0ac13c3054318c7ec8a968477b0e2029acd2b7284f8fb5e1f3409db9d0c6895"
+      },
+      "compatibility_report": "docs/upstream-compatibility.md#nanoresearch",
+      "commit": "584fd06f295bda51712311794e63ee7b7a68f930",
+      "commit_date": "2026-10-09T14:06:51+08:00",
+      "verified_at": "2026-12-02T10:06:41.943333Z"
+    },
+    "paperorchestra": {
+      "url": "https://github.com/Ar9av/PaperOrchestra.git",
+      "checkout_dirname": "PaperOrchestra",
+      "role": "manuscript preparation and refinement (Claude Code skills; deterministic input validation and checks)",
+      "license": {
+        "file": "LICENSE",
+        "spdx": "MIT",
+        "sha256": "52030b80f98030f9a776c4b73eaf80b66bf82608e533be59023f84d015d2646a"
+      },
+      "verified_files": {
+        "LICENSE": "52030b80f98030f9a776c4b73eaf80b66bf82608e533be59023f84d015d2646a",
+        "README.md": "76fad3e33eb39fa248dabd3e9176a5d4e292e14c3633265a14acbd5ed265427c",
+        "skills/claim-evidence-audit/SKILL.md": "c03daf5e33038fe275afc21b2c0257ca139ebefaeecff8f881a88933cd3bb047",
+        "skills/claim-evidence-audit/references/schemas.md": "afb45eeb8f8d344bca6bcd319f5c153e889ec6329db3afaf7697cb8c7f30b6dc",
+        "skills/claim-evidence-audit/scripts/build_evidence_map.py": "cf0b78f0040cff85b2ae55ebb5a81a4f55762c6e6b4230cecb75b2e132899562",
+        "skills/claim-evidence-audit/scripts/claimlib.py": "93f3c1e785bed451b87d7d6fe0b39e84335912992a87309828a1194144d9b23c",
+        "skills/claim-evidence-audit/scripts/coverage_gate.py": "9d4de42aa354a97a94b9fe1a98258e84c38b43b0e9377b32533a9b09ef2f90d2",
+        "skills/claim-evidence-audit/scripts/extract_claims.py": "a2b1dfbeaf436653246b4d0fe4e9a222965204e45ce75b8c36c8cf5f4443d974",
+        "skills/claim-evidence-audit/scripts/log_provenance.py": "e65157b2a1571a960b173e15e4a9c18df164148585a457dc0837e70947dc747e",
+        "skills/claim-evidence-audit/scripts/metric_sanity.py": "a12f5d0e12f90bcdb29a47d488a63d5c2286e9d97c95cd248f51b6e399092cc9",
+        "skills/claim-evidence-audit/scripts/numeric_consistency.py": "41f860209fc75aaf982aea86f17b3bd051b16c1f7e00dec90da6ada75c25ac10",
+        "skills/claim-evidence-audit/scripts/redaction_scan.py": "17ac5b4595b1d853cba414c6dbeb4f8e1811aa9fbb985ee3209dcb0378055cf4",
+        "skills/content-refinement-agent/SKILL.md": "63c19099b720d1890e0cdc5ef78e639450e17dd346db078e3022695e66f63659",
+        "skills/literature-review-agent/SKILL.md": "95a188773161f1510b37b81f810b84a826b02b4aa2ea7b205e6e0031cd0a11d8",
+        "skills/outline-agent/SKILL.md": "75937d82d09100982c00ca38c461c03a91074e4aedd08c31f081804bc9feae18",
+        "skills/paper-orchestra/SKILL.md": "79b1eda4c595843efa239bb591e2ddef51f57131d4d301339f826bd0657be0e2",
+        "skills/paper-orchestra/references/host-integration.md": "5be13c12493bbc30abcfd63306f85925aa5342077df01bf5de2681c0722bc55f",
+        "skills/paper-orchestra/references/io-contract.md": "78371f9c365f03beb21c60afbfb2dbfd764d97bdaeb95acd8b3460de7cbff76d",
+        "skills/paper-orchestra/references/pipeline.md": "27773435dc7c247a5478d7ee76b69b6e3b133df838c8ecae26ca6e63a9c57cb7",
+        "skills/paper-orchestra/references/profiles.md": "115649ed3a2989b709478b00551c6ffc313a964424430688b776ff978d366fed",
+        "skills/paper-orchestra/scripts/anti_leakage_check.py": "e03bb92fd934673085bcb45a61de7bf2ea15c8328a9c4063cf80c9e669e615e6",
+        "skills/paper-orchestra/scripts/check_idea_density.py": "4e0bfbfeab75b1127d5b6f9bdbf58704e2e7c11374d64b49f1c7c3c5ec59332c",
+        "skills/paper-orchestra/scripts/claim_evidence_gate.py": "7408af66c831fd29c4730b065b5cfadf8d262ff3aed0c59544a1fdd37e54416e",
+        "skills/paper-orchestra/scripts/init_workspace.py": "ae48ddb0ed33e35fcbeef45fe05802b0147fae72a4d5c4c2de89f1ea6080e485",
+        "skills/paper-orchestra/scripts/validate_consistency.py": "65abfa1f888d765106194c81d14cebf8642394a79643cbfad9d227f3e1228bfe",
+        "skills/paper-orchestra/scripts/validate_inputs.py": "befdf2504f256a45b3bbfb3ab64eb46ffa3f6a97092ef8b37bcd8a37b167b761",
+        "skills/plotting-agent/SKILL.md": "34c5fae63a611892eb9e7d49aba93be2a706667525e4d0d00d9bb3109805c3b9",
+        "skills/section-writing-agent/SKILL.md": "ebcb16231bd84f48f2390d5805fb9f145b43455c710c6a6e677222262db81345"
+      },
+      "compatibility_report": "docs/upstream-compatibility.md#paperorchestra",
+      "commit": "bd37acd31b96be75df0ac93f97070aa80c354c2c",
+      "commit_date": "2026-12-02T14:40:00+05:30",
+      "verified_at": "2026-12-02T10:06:42.166588Z"
+    }
+  }
+}

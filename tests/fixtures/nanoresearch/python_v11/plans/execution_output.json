@@ -1,0 +1,249 @@
+{
+  "job_id": "",
+  "execution_backend": "local",
+  "runtime_env": {
+    "kind": "local",
+    "profile": "local_quick"
+  },
+  "remediation_ledger": [],
+  "remediation_ledger_path": "logs/remediation_ledger.json",
+  "final_status": "COMPLETED",
+  "code_dir": "/home/fixture-user/.nanoresearch/workspace/research/py11fixture01/code",
+  "debug_rounds": 0,
+  "execution_status": "success",
+  "quick_eval_status": "success",
+  "experiment_status": "success",
+  "result_contract": {
+    "status": "success",
+    "success_path": "full_experiment_matrix_contract",
+    "missing_signals": [],
+    "failure_signals": []
+  },
+  "experiment_results": {
+    "main_results": [
+      {
+        "method_name": "Adaptive Dropout",
+        "dataset": "synthetic-tabular-fixture",
+        "is_proposed": true,
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.842,
+            "std": 0.011,
+            "num_runs": 3
+          },
+          {
+            "metric_name": "nll",
+            "value": 0.391,
+            "std": 0.02,
+            "num_runs": 3
+          }
+        ]
+      },
+      {
+        "method_name": "Standard Dropout",
+        "dataset": "synthetic-tabular-fixture",
+        "is_proposed": false,
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.821,
+            "std": 0.013,
+            "num_runs": 3
+          },
+          {
+            "metric_name": "nll",
+            "value": 0.42,
+            "std": null,
+            "num_runs": 3
+          }
+        ]
+      },
+      {
+        "method_name": "No Dropout",
+        "dataset": "synthetic-tabular-fixture",
+        "is_proposed": false,
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.797,
+            "std": 0.015,
+            "num_runs": 3
+          }
+        ]
+      }
+    ],
+    "ablation_results": [
+      {
+        "variant_name": "w/o schedule",
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.83,
+            "std": 0.012,
+            "num_runs": 3
+          }
+        ]
+      }
+    ],
+    "training_log": [
+      {
+        "epoch": 1,
+        "train_loss": 0.69,
+        "val_loss": 0.66,
+        "metrics": {}
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.52,
+        "val_loss": 0.55,
+        "metrics": {}
+      }
+    ]
+  },
+  "metrics": {
+    "main_results": [
+      {
+        "method_name": "Adaptive Dropout",
+        "dataset": "synthetic-tabular-fixture",
+        "is_proposed": true,
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.842,
+            "std": 0.011,
+            "num_runs": 3
+          },
+          {
+            "metric_name": "nll",
+            "value": 0.391,
+            "std": 0.02,
+            "num_runs": 3
+          }
+        ]
+      },
+      {
+        "method_name": "Standard Dropout",
+        "dataset": "synthetic-tabular-fixture",
+        "is_proposed": false,
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.821,
+            "std": 0.013,
+            "num_runs": 3
+          },
+          {
+            "metric_name": "nll",
+            "value": 0.42,
+            "std": null,
+            "num_runs": 3
+          }
+        ]
+      },
+      {
+        "method_name": "No Dropout",
+        "dataset": "synthetic-tabular-fixture",
+        "is_proposed": false,
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.797,
+            "std": 0.015,
+            "num_runs": 3
+          }
+        ]
+      }
+    ],
+    "ablation_results": [
+      {
+        "variant_name": "w/o schedule",
+        "metrics": [
+          {
+            "metric_name": "accuracy",
+            "value": 0.83,
+            "std": 0.012,
+            "num_runs": 3
+          }
+        ]
+      }
+    ],
+    "training_log": [
+      {
+        "epoch": 1,
+        "train_loss": 0.69,
+        "val_loss": 0.66,
+        "metrics": {}
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.52,
+        "val_loss": 0.55,
+        "metrics": {}
+      }
+    ]
+  },
+  "run_manifest": {
+    "runs": [
+      {
+        "run_id": "proposed_main",
+        "role": "proposed",
+        "status": "success",
+        "runtime_seconds": 41.2,
+        "config": {
+          "rate": "adaptive"
+        },
+        "artifact_paths": [
+          "results/metrics.json"
+        ],
+        "failure_reason": ""
+      },
+      {
+        "run_id": "baseline_standard",
+        "role": "baseline",
+        "status": "completed",
+        "runtime_seconds": 38.0,
+        "config": {
+          "rate": 0.5
+        },
+        "artifact_paths": [
+          "results/metrics.json"
+        ],
+        "failure_reason": ""
+      },
+      {
+        "run_id": "baseline_none",
+        "role": "baseline",
+        "status": "ok",
+        "runtime_seconds": 36.5,
+        "config": {
+          "rate": 0.0
+        },
+        "artifact_paths": [
+          "results/metrics.json"
+        ],
+        "failure_reason": ""
+      },
+      {
+        "run_id": "ablation_no_schedule",
+        "role": "ablation",
+        "status": "success",
+        "runtime_seconds": 40.1,
+        "config": {},
+        "artifact_paths": [
+          "results/metrics.json"
+        ],
+        "failure_reason": ""
+      },
+      {
+        "run_id": "ablation_no_gating",
+        "role": "ablation",
+        "status": "failed",
+        "runtime_seconds": 3.2,
+        "config": {},
+        "artifact_paths": [],
+        "failure_reason": "RuntimeError: shape mismatch in gating layer"
+      }
+    ]
+  }
+}

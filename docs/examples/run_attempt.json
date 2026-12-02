@@ -1,0 +1,176 @@
+{
+  "schema_version": "1.0",
+  "id": "exp-001.ridge.s0.a1",
+  "experiment_id": "exp-001",
+  "experiment_version": 1,
+  "definition_digest": "b4405c4112d91201c9077a7c7e3f955440dd305360dc4d3c39d42f439263c242",
+  "condition_id": "ridge",
+  "seed": 0,
+  "run_key": "ridge-s0",
+  "attempt_number": 1,
+  "retry_of": null,
+  "argv": [
+    "/path/to/ResearchOrchestra/.venv/bin/python",
+    "src/train.py",
+    "--config",
+    "/path/to/demo-study/results/exp-001/ridge-s0/exp-001.ridge.s0.a1/resolved_config.json",
+    "--output-dir",
+    "/path/to/demo-study/results/exp-001/ridge-s0/exp-001.ridge.s0.a1/outputs"
+  ],
+  "cwd": ".",
+  "started_at": "2026-12-02T10:27:09.531050Z",
+  "ended_at": "2026-12-02T10:27:09.961019Z",
+  "duration_seconds": 0.425,
+  "status": "succeeded",
+  "exit_code": 0,
+  "failure": null,
+  "process": {
+    "pid": 2804188,
+    "start_ticks": 546137654,
+    "boot_id": "30cdab12-549f-4f4c-bad8-cd114cca1de7",
+    "host": "example-host"
+  },
+  "logs": {
+    "stdout": {
+      "path": "results/exp-001/ridge-s0/exp-001.ridge.s0.a1/stdout.log",
+      "sha256": "7f48e7160618947f5a6ba6766542fb6b72e1b50426c55b5e9748fd8488a0a4db",
+      "bytes": 96,
+      "role": "stdout log",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    "stderr": {
+      "path": "results/exp-001/ridge-s0/exp-001.ridge.s0.a1/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "role": "stderr log",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    }
+  },
+  "code": {
+    "vcs": "none",
+    "commit": null,
+    "dirty": null,
+    "patch": null,
+    "source_manifest": {
+      "path": "results/exp-001/ridge-s0/exp-001.ridge.s0.a1/source_manifest.json",
+      "sha256": "e43f8f201f05a0463e238c613395fc0073994b0474961bf69d6667adbb5a08c6",
+      "bytes": 182,
+      "role": "source manifest",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    "source_snapshot": {
+      "path": "results/exp-001/ridge-s0/exp-001.ridge.s0.a1/source_snapshot.tar.gz",
+      "sha256": "bc934e45f353ebd690972e2c743c70c4f6ee6749ab6df8628923a94858a670af",
+      "bytes": 2061,
+      "role": "source snapshot (deterministic tar of source_paths)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    "source_digest": "525e88346544cf27abbf52b6f7b5896f0821c40a95c4f1903ab02bfbf6c7efd8",
+    "source_paths": [
+      "src"
+    ]
+  },
+  "config": {
+    "path": "results/exp-001/ridge-s0/exp-001.ridge.s0.a1/resolved_config.json",
+    "sha256": "a063e7adfc2ff97a2780ff52af71c976818fd3ca93391f162e7eea4e4b1997a7",
+    "values": {
+      "data_csv": "data/synthetic_linear_v1.csv",
+      "splits_json": "data/splits_v1.json",
+      "lr": 0.01,
+      "epochs": 200,
+      "batch_size": 8,
+      "weight_decay": 0.05,
+      "bootstrap_resamples": 1000,
+      "seed": 0,
+      "condition": "ridge"
+    },
+    "base": "configs/base.yaml"
+  },
+  "environment": {
+    "python": "3.12.16",
+    "executable": "/path/to/ResearchOrchestra/.venv/bin/python",
+    "platform": "linux",
+    "packages": {
+      "numpy": "2.5.5",
+      "matplotlib": "3.11.2"
+    },
+    "env_allowlist": {
+      "PYTHONHASHSEED": "0",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "CUDA_VISIBLE_DEVICES": "",
+      "LANG": "en_US.UTF-8",
+      "RO_OUTPUT_DIR": "/path/to/demo-study/results/exp-001/ridge-s0/exp-001.ridge.s0.a1/outputs",
+      "RO_SEED": "0",
+      "RO_CONDITION": "ridge",
+      "RO_CONFIG": "/path/to/demo-study/results/exp-001/ridge-s0/exp-001.ridge.s0.a1/resolved_config.json",
+      "RO_EXPERIMENT": "exp-001",
+      "RO_ATTEMPT": "exp-001.ridge.s0.a1"
+    },
+    "note": "Only allow-listed environment variables are recorded."
+  },
+  "device": {
+    "kind": "cpu",
+    "cpu_model": "Intel(R) Xeon(R) CPU E5-2667 0 @ 2.90GHz",
+    "logical_cpus": 24,
+    "gpus": []
+  },
+  "dataset": {
+    "id": "synthetic-linear-v1",
+    "manifest_path": "data/manifests/synthetic-linear-v1.json",
+    "manifest_digest": "c6efba6845d663ac3ce2f626b899a859b3f66abff38af9e18d7a6ac589e43edf",
+    "split_manifest_sha256": "edc0eb059d9651c7144555c69fafe574a4742716ce4d2cd71303312b4cf9b4ba",
+    "hashing_scope": "sha256 over the full bytes of every listed file and of the split manifest",
+    "nature": "synthetic"
+  },
+  "outputs": [
+    {
+      "path": "results/exp-001/ridge-s0/exp-001.ridge.s0.a1/outputs/metrics.json",
+      "sha256": "8af4950e060fbb7bea06614e2e94cb3f195bdf7f60f1d72db2b6a5d9eda33f61",
+      "bytes": 714,
+      "role": "run output",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    {
+      "path": "results/exp-001/ridge-s0/exp-001.ridge.s0.a1/outputs/predictions.csv",
+      "sha256": "b1da63494f2b6bc9fa2f21260e328004c39ce2abd76d2ab716bcfcf77af31fe4",
+      "bytes": 17933,
+      "role": "run output",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    }
+  ],
+  "output_validation": {
+    "checked_at": "2026-12-02T10:27:09.967570Z",
+    "passed": true,
+    "issues": []
+  },
+  "fingerprint": "be298b5a8558d55015903db431f1f8de690036b40704b7f37ee2c240019838c1",
+  "provenance": {
+    "category": "fresh_execution",
+    "data_nature": "synthetic",
+    "executor": "researchorchestra.local",
+    "gaps": [],
+    "notes": ""
+  },
+  "exclusion": null,
+  "upstream_metadata": null
+}

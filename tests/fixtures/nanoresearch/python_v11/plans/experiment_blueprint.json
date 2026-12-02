@@ -1,0 +1,195 @@
+{
+  "title": "Adaptive dropout vs. standard dropout on a synthetic tabular task (constructed fixture)",
+  "hypothesis_ref": "HYP-002",
+  "datasets": [
+    {
+      "name": "synthetic-tabular-fixture",
+      "description": "Constructed placeholder dataset name; no data exists.",
+      "source_url": "",
+      "size_info": "2,000 rows",
+      "preprocessing_notes": "standardize features"
+    }
+  ],
+  "baselines": [
+    {
+      "name": "Standard Dropout",
+      "description": "MLP with dropout 0.5",
+      "reference_paper_id": "",
+      "expected_performance": {
+        "accuracy": 0.8
+      },
+      "performance_provenance": {
+        "accuracy": "projected"
+      },
+      "is_projected": {
+        "accuracy": true
+      }
+    },
+    {
+      "name": "No Dropout",
+      "description": "MLP without dropout",
+      "reference_paper_id": "",
+      "expected_performance": {},
+      "performance_provenance": {},
+      "is_projected": {}
+    }
+  ],
+  "proposed_method": {
+    "name": "Adaptive Dropout",
+    "description": "Per-feature-group dropout rates learned by a gate.",
+    "key_components": [
+      "rate schedule",
+      "gating"
+    ]
+  },
+  "metrics": [
+    {
+      "name": "accuracy",
+      "description": "classification accuracy",
+      "higher_is_better": true,
+      "primary": true
+    },
+    {
+      "name": "nll",
+      "description": "negative log-likelihood",
+      "higher_is_better": false,
+      "primary": false
+    },
+    {
+      "name": "ece",
+      "description": "expected calibration error",
+      "higher_is_better": false,
+      "primary": false
+    }
+  ],
+  "ablation_groups": [
+    {
+      "group_name": "components",
+      "description": "remove one component at a time",
+      "variants": [
+        {
+          "name": "w/o schedule",
+          "description": "fixed rate instead of schedule"
+        },
+        {
+          "name": "w/o gating",
+          "description": "no learned gate"
+        }
+      ]
+    }
+  ],
+  "compute_requirements": {
+    "gpu_type": "",
+    "num_gpus": 0,
+    "estimated_hours": 0.1,
+    "memory_gb": 1.0,
+    "notes": "CPU only"
+  },
+  "evidence_summary": "",
+  "data_provenance_note": "Baseline expectations are projected, not published.",
+  "experiment_matrix": [
+    {
+      "run_id": "proposed_main",
+      "role": "proposed",
+      "method": "Adaptive Dropout",
+      "dataset": "synthetic-tabular-fixture",
+      "metrics": [
+        "accuracy",
+        "nll"
+      ],
+      "required": true,
+      "output_group": "main_results",
+      "expected_artifacts": [
+        "results/metrics.json"
+      ],
+      "failure_policy": "debug_then_degrade",
+      "config": {
+        "rate": "adaptive"
+      }
+    },
+    {
+      "run_id": "baseline_standard",
+      "role": "baseline",
+      "method": "Standard Dropout",
+      "dataset": "synthetic-tabular-fixture",
+      "metrics": [
+        "accuracy",
+        "nll"
+      ],
+      "required": true,
+      "output_group": "main_results",
+      "expected_artifacts": [
+        "results/metrics.json"
+      ],
+      "failure_policy": "debug_then_degrade",
+      "config": {
+        "rate": 0.5
+      }
+    },
+    {
+      "run_id": "baseline_none",
+      "role": "baseline",
+      "method": "No Dropout",
+      "dataset": "synthetic-tabular-fixture",
+      "metrics": [
+        "accuracy",
+        "nll"
+      ],
+      "required": true,
+      "output_group": "main_results",
+      "expected_artifacts": [
+        "results/metrics.json"
+      ],
+      "failure_policy": "debug_then_degrade",
+      "config": {
+        "rate": 0.0
+      }
+    },
+    {
+      "run_id": "ablation_no_schedule",
+      "role": "ablation",
+      "method": "w/o schedule",
+      "dataset": "synthetic-tabular-fixture",
+      "metrics": [
+        "accuracy"
+      ],
+      "required": false,
+      "output_group": "ablation_results",
+      "expected_artifacts": [
+        "results/metrics.json"
+      ],
+      "failure_policy": "debug_then_degrade",
+      "config": {}
+    },
+    {
+      "run_id": "ablation_no_gating",
+      "role": "ablation",
+      "method": "w/o gating",
+      "dataset": "synthetic-tabular-fixture",
+      "metrics": [
+        "accuracy"
+      ],
+      "required": false,
+      "output_group": "ablation_results",
+      "expected_artifacts": [
+        "results/metrics.json"
+      ],
+      "failure_policy": "debug_then_degrade",
+      "config": {}
+    }
+  ],
+  "required_artifacts": [
+    "results/metrics.json",
+    "results/run_manifest.json"
+  ],
+  "minimum_success_criteria": {
+    "min_measured_baselines": 2,
+    "min_ablation_runs": 1,
+    "require_proposed": true,
+    "require_complexity": false,
+    "require_optimization_history": false,
+    "required_metrics": [
+      "accuracy"
+    ]
+  }
+}

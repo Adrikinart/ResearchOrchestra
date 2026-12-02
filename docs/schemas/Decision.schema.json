@@ -1,0 +1,74 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "subject": {
+      "description": "Record id the decision is about, e.g. P-001",
+      "title": "Subject",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "accepted",
+        "rejected",
+        "deferred"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "decided_by": {
+      "title": "Decided By",
+      "type": "string"
+    },
+    "role": {
+      "enum": [
+        "researcher",
+        "agent"
+      ],
+      "title": "Role",
+      "type": "string"
+    },
+    "rationale": {
+      "title": "Rationale",
+      "type": "string"
+    },
+    "at": {
+      "title": "At",
+      "type": "string"
+    },
+    "changes_protected_protocol": {
+      "default": false,
+      "title": "Changes Protected Protocol",
+      "type": "boolean"
+    },
+    "changes_scope": {
+      "default": false,
+      "title": "Changes Scope",
+      "type": "boolean"
+    },
+    "changes_budget": {
+      "default": false,
+      "title": "Changes Budget",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "subject",
+    "outcome",
+    "decided_by",
+    "role",
+    "rationale",
+    "at"
+  ],
+  "title": "Decision",
+  "type": "object"
+}

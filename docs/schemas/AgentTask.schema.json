@@ -1,0 +1,283 @@
+{
+  "$defs": {
+    "ArtifactReference": {
+      "additionalProperties": false,
+      "description": "A content-addressed reference to a file. ``path`` is relative to the study root\nfor ``storage == 'study'`` and absolute (or URI) for ``external`` storage.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytes"
+        },
+        "role": {
+          "default": "artifact",
+          "title": "Role",
+          "type": "string"
+        },
+        "storage": {
+          "default": "study",
+          "enum": [
+            "study",
+            "external",
+            "snapshot"
+          ],
+          "title": "Storage",
+          "type": "string"
+        },
+        "hash_scope": {
+          "default": "sha256 of full file bytes",
+          "title": "Hash Scope",
+          "type": "string"
+        },
+        "immutable_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Immutable Location"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArtifactReference",
+      "type": "object"
+    },
+    "TaskInstruction": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "TaskInstruction",
+      "type": "object"
+    },
+    "TaskOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "TaskOutput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A packet describing work the host Claude Code session must perform.\n\nCreating a task never means the stage ran. Status stays ``awaiting_agent`` until\n``ro task complete`` validates the produced artifacts.",
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "title": "Kind",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "status": {
+      "default": "awaiting_agent",
+      "enum": [
+        "awaiting_agent",
+        "completed",
+        "failed_validation",
+        "cancelled",
+        "superseded"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "stage_item": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stage Item"
+    },
+    "workspace": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Workspace"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/ArtifactReference"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "instructions": {
+      "items": {
+        "$ref": "#/$defs/TaskInstruction"
+      },
+      "title": "Instructions",
+      "type": "array"
+    },
+    "expected_outputs": {
+      "items": {
+        "$ref": "#/$defs/TaskOutput"
+      },
+      "title": "Expected Outputs",
+      "type": "array"
+    },
+    "constraints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "completion_checks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Completion Checks",
+      "type": "array"
+    },
+    "recovery": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Recovery",
+      "type": "array"
+    },
+    "related": {
+      "additionalProperties": true,
+      "title": "Related",
+      "type": "object"
+    },
+    "completion": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completion"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "title",
+    "created_at"
+  ],
+  "title": "AgentTask",
+  "type": "object"
+}

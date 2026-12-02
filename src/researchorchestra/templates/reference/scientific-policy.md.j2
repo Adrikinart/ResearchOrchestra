@@ -1,0 +1,49 @@
+# Scientific policy ({{ name }})
+
+These defaults are configured in `researchorchestra.yaml` (`policy`, `budget`, `release`) and are
+enforced by the `ro` CLI where they are machine-checkable. Everything else is a rule for the agent.
+
+## Integrity
+1. Never fabricate measurements, completed runs, citations, baseline reproductions or statistical
+   significance. A missing value stays missing (it is never converted to zero) and is reported as such.
+2. Keep these kinds of statement distinct and labeled: hypothesis, proposal, measurement,
+   interpretation, literature claim. Literature-reported numbers are labeled as such and never mixed
+   with locally reproduced results.
+3. Preserve unfavorable, null, failed and excluded results with reasons. Exclusion removes a run from
+   summary calculations; it never erases it (`ro attempt exclude` records who and why).
+
+## Protocol
+4. Freeze evaluation splits before final comparisons (`dataset.split_policy.frozen: true`).
+5. Never select hyperparameters or repeatedly redesign methods using protected test outcomes. Model
+   selection uses `split_policy.selection_split`; the CLI refuses a selection split that is protected.
+6. Record comparable budgets, preprocessing, seeds and evaluation settings for baselines and ablations
+   (all conditions of a definition share command, data and metrics; differences live in
+   `config_overrides`).
+7. Mark analyses `confirmatory` or `exploratory` (definition `analysis_kind`, hypothesis `analysis_kind`).
+8. Specify the unit of analysis for every metric (`unit_of_analysis`). Repeated windows, frames or
+   fixations are not automatically independent observations; seeds are the replicate unit for the
+   reported mean/SD unless a definition states otherwise.
+
+## Governance
+9. Changing the protected evaluation protocol (protocol document, split policy, metric definitions,
+   dataset id), the scientific scope, or the agreed budget requires a recorded researcher decision:
+   `ro decide protocol <exp> ...`, `ro decide budget ...`, or a decided proposal. Routine fixes within
+   the accepted plan need no repeated approval.
+10. Default budget: CPU, sequential runs, at most {{ max_seeds }} seeds per condition, no external data
+    downloads, short per-run timeouts. GPU or paid services must be explicitly configured.
+11. Credentials never enter argv, configs, logs or manifests; only allow-listed environment variables
+    are recorded.
+
+## Profile: {{ profile }}
+{% if profile == "vision-attention" -%}
+- Record subject, scene, image, sequence and task-condition identities in dataset manifests
+  (`identity_fields`) and use `split_policy.grouping_keys` so identities never cross splits.
+- State the coordinate system and fixation-duration units (see `profile_settings` in the config).
+- Use established scanpath/saliency metrics through a cited reference implementation. Do not silently
+  substitute approximations (e.g. a simplified DTW for MultiMatch) under an established metric name;
+  give an approximation its own metric name and definition.
+- A toy or synthetic example never validates a gaze benchmark or makes claims about human attention.
+{%- else -%}
+- Generic ML profile: no domain-specific identity fields. Use `grouping_keys` whenever samples share a
+  source that must not cross splits.
+{%- endif %}

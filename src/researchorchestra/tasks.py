@@ -1,0 +1,156 @@
+"""Agent task packets.
+
+A task packet tells the host Claude Code session exactly what to do: input artifacts
+(with hashes), which pinned upstream instructions to load (with revision and hash),
+expected outputs, constraints, completion checks and recovery steps. Creating a packet
+puts the stage into ``awaiting_agent``; it never marks work as done. ``complete_task``
+validates the produced artifacts and only then records completion (machine validation;
+scientific review stays a separate, recorded judgment).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from researchorchestra.errors import ROError
+from researchorchestra.project import Study
+from researchorchestra.schemas.records import AgentTask, ArtifactReference, TaskInstruction, TaskOutput
+from researchorchestra.state import StageItem
+from researchorchestra.util import atomic_write_text, sha256_file, utcnow
+
+Validator = Callable[[Study, AgentTask], dict[str, Any]]
+VALIDATORS: dict[str, Validator] = {}
+
+
+def register_validator(kind: str):
+    def deco(fn: Validator) -> Validator:
+        VALIDATORS[kind] = fn
+        return fn
+    return deco
+
+
+def ref(study: Study, rel: str, role: str) -> ArtifactReference:
+    p = study.abs(rel)
+    return ArtifactReference(path=rel, sha256=sha256_file(p) if p.is_file() else None,
+                             bytes=p.stat().st_size if p.is_file() else None, role=role)
+
+
+def render_task_md(task: AgentTask, body: str = "") -> str:
+    lines = [
+        f"# Agent task {task.id}: {task.title}",
+        "",
+        f"- **Kind:** `{task.kind}`",
+        f"- **Status:** `{task.status}` (this packet was *prepared*; the stage has not been executed)",
+        f"- **Created:** {task.created_at}",
+    ]
+    if task.workspace:
+        lines.append(f"- **Workspace:** `{task.workspace}`")
+    if task.related:
+        lines.append("- **Related:** " + ", ".join(f"{k}=`{v}`" for k, v in task.related.items()))
+    lines += ["", "## Instructions to load (pinned)", ""]
+    for i in task.instructions:
+        rev = f" @ `{i.revision[:12]}`" if i.revision else ""
+        sha = f" (sha256 `{i.sha256[:16]}…`)" if i.sha256 else ""
+        lines.append(f"- `{i.path}`{rev}{sha} — {i.description}")
+    lines += ["", "## Input artifacts (read-only)", ""]
+    for a in task.inputs:
+        sha = f"sha256 `{a.sha256[:16]}…`" if a.sha256 else "no hash"
+        lines.append(f"- `{a.path}` — {a.role} ({sha})")
+    lines += ["", "## Expected outputs", ""]
+    for o in task.expected_outputs:
+        lines.append(f"- `{o.path}` — {'required' if o.required else 'optional'}; {o.description}")
+    lines += ["", "## Constraints", ""] + [f"- {c}" for c in task.constraints]
+    if body:
+        lines += ["", body.rstrip()]
+    lines += ["", "## Completion checks", ""] + [f"- {c}" for c in task.completion_checks]
+    lines += ["", "## Recovery", ""] + [f"- {c}" for c in task.recovery]
+    lines += ["", "When the work is done, run:", "", "```bash", f"ro task complete {task.id}", "```", ""]
+    return "\n".join(lines)
+
+
+def create_task(study: Study, *, kind: str, title: str, stage_item: str, depends_on: list[str] | None = None,
+                workspace: str | None = None, inputs: list[ArtifactReference] | None = None,
+                instructions: list[TaskInstruction] | None = None, expected_outputs: list[TaskOutput] | None = None,
+                constraints: list[str] | None = None, completion_checks: list[str] | None = None,
+                recovery: list[str] | None = None, related: dict | None = None, body: str = "") -> AgentTask:
+    with study.state.transaction("ro task", f"prepare {kind}") as st:
+        existing = st.items.get(stage_item)
+        if existing and existing.task_id and existing.status == "awaiting_agent":
+            old = study.task(existing.task_id)
+            if old.status == "awaiting_agent":
+                return old  # idempotent: one open packet per stage item
+        tid = st.next_id("T", 4)
+        task = AgentTask(
+            id=tid, kind=kind, title=title, created_at=utcnow(), stage_item=stage_item, workspace=workspace,
+            inputs=inputs or [], instructions=instructions or [], expected_outputs=expected_outputs or [],
+            constraints=constraints or [], completion_checks=completion_checks or [],
+            recovery=recovery or [], related=related or {})
+        d = study.tasks_dir / tid
+        d.mkdir(parents=True, exist_ok=True)
+        study.save_json(d / "task.json", task)
+        atomic_write_text(d / "TASK.md", render_task_md(task, body))
+        st.upsert(StageItem(id=stage_item, kind=f"agent:{kind}", status="awaiting_agent",
+                            depends_on=depends_on or (existing.depends_on if existing else []),
+                            task_id=tid, inputs={a.path: a.sha256 or "" for a in task.inputs},
+                            detail={"task": tid, "title": title}))
+    return task
+
+
+def complete_task(study: Study, task_id: str, *, completed_by: str = "host Claude Code session") -> dict[str, Any]:
+    task = study.task(task_id)
+    if task.status in ("completed", "cancelled", "superseded"):
+        return {"task": task_id, "status": task.status, "note": "already finalized; nothing to do"}
+    report: dict[str, Any] = {"task": task_id, "kind": task.kind, "checked_at": utcnow(), "problems": []}
+    for o in task.expected_outputs:
+        p = study.abs(o.path)
+        if o.required and not p.exists():
+            report["problems"].append(f"required output missing: {o.path}")
+    for a in task.inputs:
+        if a.sha256:
+            p = study.abs(a.path)
+            if not p.is_file():
+                report["problems"].append(f"input artifact disappeared: {a.path}")
+            elif sha256_file(p) != a.sha256:
+                report["problems"].append(f"input artifact was modified (must stay read-only): {a.path}")
+    validator = VALIDATORS.get(task.kind)
+    if validator is not None:
+        extra = validator(study, task)
+        report["problems"] += extra.get("problems", [])
+        report["kind_checks"] = extra
+    outputs = {}
+    for o in task.expected_outputs:
+        p = study.abs(o.path)
+        if p.is_file():
+            outputs[o.path] = sha256_file(p)
+    report["outputs"] = outputs
+    report["passed"] = not report["problems"]
+    task.completion = {**report, "completed_by": completed_by}
+    task.status = "completed" if report["passed"] else "failed_validation"
+    with study.state.transaction("ro task complete", f"complete {task_id}") as st:
+        study.save_json(study.task_path(task_id), task)
+        if task.stage_item:
+            item = st.items.get(task.stage_item) or StageItem(id=task.stage_item, kind=f"agent:{task.kind}")
+            item.status = "completed" if report["passed"] else "awaiting_agent"
+            item.outputs = outputs
+            item.completed_at = utcnow() if report["passed"] else None
+            item.machine_validation = {"status": "passed" if report["passed"] else "failed",
+                                       "at": report["checked_at"], "problems": report["problems"]}
+            item.task_id = task_id
+            st.upsert(item)
+    return report
+
+
+def cancel_task(study: Study, task_id: str, reason: str) -> AgentTask:
+    task = study.task(task_id)
+    if task.status == "completed":
+        raise ROError(f"{task_id} is completed and cannot be cancelled")
+    task.status = "cancelled"
+    task.completion = {"cancelled_at": utcnow(), "reason": reason}
+    with study.state.transaction("ro task cancel", f"cancel {task_id}") as st:
+        study.save_json(study.task_path(task_id), task)
+        if task.stage_item and task.stage_item in st.items:
+            item = st.items[task.stage_item]
+            item.status = "pending"
+            st.upsert(item)
+    return task

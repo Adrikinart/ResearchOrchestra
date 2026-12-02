@@ -1,0 +1,770 @@
+{
+  "$defs": {
+    "ArtifactReference": {
+      "additionalProperties": false,
+      "description": "A content-addressed reference to a file. ``path`` is relative to the study root\nfor ``storage == 'study'`` and absolute (or URI) for ``external`` storage.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytes"
+        },
+        "role": {
+          "default": "artifact",
+          "title": "Role",
+          "type": "string"
+        },
+        "storage": {
+          "default": "study",
+          "enum": [
+            "study",
+            "external",
+            "snapshot"
+          ],
+          "title": "Storage",
+          "type": "string"
+        },
+        "hash_scope": {
+          "default": "sha256 of full file bytes",
+          "title": "Hash Scope",
+          "type": "string"
+        },
+        "immutable_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Immutable Location"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArtifactReference",
+      "type": "object"
+    },
+    "AttemptProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/ProvenanceCategory"
+        },
+        "data_nature": {
+          "$ref": "#/$defs/DataNature"
+        },
+        "executor": {
+          "default": "researchorchestra.local",
+          "title": "Executor",
+          "type": "string"
+        },
+        "gaps": {
+          "description": "Provenance fields that could not be established",
+          "items": {
+            "type": "string"
+          },
+          "title": "Gaps",
+          "type": "array"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "data_nature"
+      ],
+      "title": "AttemptProvenance",
+      "type": "object"
+    },
+    "AttemptStatus": {
+      "enum": [
+        "running",
+        "succeeded",
+        "failed",
+        "timed_out",
+        "cancelled",
+        "interrupted",
+        "unknown"
+      ],
+      "title": "AttemptStatus",
+      "type": "string"
+    },
+    "CodeRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "vcs": {
+          "enum": [
+            "git",
+            "none"
+          ],
+          "title": "Vcs",
+          "type": "string"
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commit"
+        },
+        "dirty": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dirty"
+        },
+        "patch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_manifest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_digest": {
+          "description": "Digest over (relative path, sha256) of files under source_paths",
+          "title": "Source Digest",
+          "type": "string"
+        },
+        "source_paths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Paths",
+          "type": "array"
+        }
+      },
+      "required": [
+        "vcs",
+        "source_digest",
+        "source_paths"
+      ],
+      "title": "CodeRevision",
+      "type": "object"
+    },
+    "DataNature": {
+      "enum": [
+        "synthetic",
+        "real_world",
+        "unknown"
+      ],
+      "title": "DataNature",
+      "type": "string"
+    },
+    "DatasetIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "manifest_path": {
+          "title": "Manifest Path",
+          "type": "string"
+        },
+        "manifest_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Manifest Digest"
+        },
+        "split_manifest_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Split Manifest Sha256"
+        },
+        "hashing_scope": {
+          "title": "Hashing Scope",
+          "type": "string"
+        },
+        "nature": {
+          "$ref": "#/$defs/DataNature"
+        }
+      },
+      "required": [
+        "id",
+        "manifest_path",
+        "manifest_digest",
+        "hashing_scope",
+        "nature"
+      ],
+      "title": "DatasetIdentity",
+      "type": "object"
+    },
+    "DeviceInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "cpu",
+          "enum": [
+            "cpu",
+            "gpu",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "cpu_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu Model"
+        },
+        "logical_cpus": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Logical Cpus"
+        },
+        "gpus": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Gpus",
+          "type": "array"
+        }
+      },
+      "title": "DeviceInfo",
+      "type": "object"
+    },
+    "EnvironmentInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "python": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Python"
+        },
+        "executable": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Executable"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Platform"
+        },
+        "packages": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Packages",
+          "type": "object"
+        },
+        "env_allowlist": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Env Allowlist",
+          "type": "object"
+        },
+        "note": {
+          "default": "Only allow-listed environment variables are recorded.",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "title": "EnvironmentInfo",
+      "type": "object"
+    },
+    "Exclusion": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "by": {
+          "title": "By",
+          "type": "string"
+        },
+        "at": {
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "by",
+        "at"
+      ],
+      "title": "Exclusion",
+      "type": "object"
+    },
+    "FailureInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "nonzero_exit",
+            "timeout",
+            "cancelled",
+            "output_contract",
+            "interrupted",
+            "launch_error",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message"
+      ],
+      "title": "FailureInfo",
+      "type": "object"
+    },
+    "ProvenanceCategory": {
+      "enum": [
+        "fresh_execution",
+        "imported_historical",
+        "test_fixture"
+      ],
+      "title": "ProvenanceCategory",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+    },
+    "experiment_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Experiment Version"
+    },
+    "definition_digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Definition Digest"
+    },
+    "condition_id": {
+      "title": "Condition Id",
+      "type": "string"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Seed"
+    },
+    "run_key": {
+      "title": "Run Key",
+      "type": "string"
+    },
+    "attempt_number": {
+      "title": "Attempt Number",
+      "type": "integer"
+    },
+    "retry_of": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retry Of"
+    },
+    "argv": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Argv"
+    },
+    "cwd": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Cwd"
+    },
+    "started_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Started At"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "duration_seconds": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duration Seconds"
+    },
+    "status": {
+      "$ref": "#/$defs/AttemptStatus"
+    },
+    "exit_code": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exit Code"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "process": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "pid, start ticks, boot id, host",
+      "title": "Process"
+    },
+    "logs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ArtifactReference"
+      },
+      "title": "Logs",
+      "type": "object"
+    },
+    "code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CodeRevision"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "config": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "resolved values, path and digest",
+      "title": "Config"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EnvironmentInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "device": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeviceInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "dataset": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DatasetIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/ArtifactReference"
+      },
+      "title": "Outputs",
+      "type": "array"
+    },
+    "output_validation": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Validation"
+    },
+    "fingerprint": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fingerprint"
+    },
+    "provenance": {
+      "$ref": "#/$defs/AttemptProvenance"
+    },
+    "exclusion": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Exclusion"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "upstream_metadata": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Upstream Metadata"
+    }
+  },
+  "required": [
+    "id",
+    "experiment_id",
+    "condition_id",
+    "seed",
+    "run_key",
+    "attempt_number",
+    "argv",
+    "cwd",
+    "started_at",
+    "status",
+    "provenance"
+  ],
+  "title": "RunAttempt",
+  "type": "object"
+}

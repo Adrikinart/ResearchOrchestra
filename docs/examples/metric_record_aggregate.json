@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "id": "agg:exp-001:baseline:test_mse:mean",
+  "experiment_id": "exp-001",
+  "attempt_id": null,
+  "condition_id": "baseline",
+  "seed": null,
+  "metric": "test_mse",
+  "metric_version": "1",
+  "definition": "mean squared error on the test split",
+  "value": 1.7765815928838045,
+  "missing_reason": null,
+  "units": "squared target units",
+  "direction": "minimize",
+  "split": "test",
+  "aggregation": "mean over seeds of per-run values (mean over test examples)",
+  "n_units": 3,
+  "unit_kind": "seed (independent training run)",
+  "uncertainty": {
+    "kind": "std",
+    "level": null,
+    "low": null,
+    "high": null,
+    "value": 0.05128945691071733,
+    "method": "sample standard deviation (ddof=1) across seeds; each seed is one independent training run on the same fixed data split, so it reflects optimization variability, not data-sampling variability",
+    "n_resamples": null
+  },
+  "source": {
+    "path": "records/metric_records.json",
+    "sha256": null,
+    "pointer": null
+  },
+  "derived_from": [
+    "m:exp-001.baseline.s0.a1:test_mse",
+    "m:exp-001.baseline.s1.a1:test_mse",
+    "m:exp-001.baseline.s2.a1:test_mse"
+  ],
+  "provenance_category": "fresh_execution",
+  "data_nature": "synthetic",
+  "analysis_kind": "confirmatory",
+  "display_decimals": 3,
+  "notes": ""
+}

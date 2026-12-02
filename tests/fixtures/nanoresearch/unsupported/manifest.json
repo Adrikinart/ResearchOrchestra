@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.1",
+  "session_id": "unsupported01",
+  "topic": "unsupported blueprint shape (constructed)",
+  "pipeline_mode": "standard",
+  "paper_mode": "original_research",
+  "current_stage": "EXPERIMENT",
+  "stages": {
+    "INIT": {
+      "stage": "INIT",
+      "status": "completed",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "IDEATION": {
+      "stage": "IDEATION",
+      "status": "completed",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "PLANNING": {
+      "stage": "PLANNING",
+      "status": "completed",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "EXPERIMENT": {
+      "stage": "EXPERIMENT",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "FIGURE_GEN": {
+      "stage": "FIGURE_GEN",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "WRITING": {
+      "stage": "WRITING",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    },
+    "REVIEW": {
+      "stage": "REVIEW",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "retries": 0,
+      "error_message": "",
+      "output_path": ""
+    }
+  },
+  "artifacts": [],
+  "config_snapshot": {},
+  "created_at": "2026-03-18T10:00:00Z",
+  "updated_at": "2026-03-18T10:00:00Z"
+}

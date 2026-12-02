@@ -1,0 +1,52 @@
+{
+  "topic": "Gated feature mixing for small tabular data (constructed fixture topic)",
+  "search_queries": [
+    "gated feature mixing tabular"
+  ],
+  "papers": [
+    {
+      "title": "Constructed fixture paper B (not a real publication)",
+      "authors": [
+        "Fixture Author"
+      ],
+      "year": 2025,
+      "venue": "",
+      "url": "",
+      "abstract": "Placeholder.",
+      "key_contributions": [],
+      "relevance": "high"
+    }
+  ],
+  "survey_summary": "Constructed fixture summary; no literature was searched.",
+  "gap_analysis": {
+    "unsolved_problems": [
+      "feature interactions in small data"
+    ],
+    "unexplored_combinations": [],
+    "scalability_gaps": []
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "title": "Gating helps",
+      "description": "A learned gate over feature groups improves accuracy.",
+      "rationale": "Selective mixing reduces overfitting.",
+      "expected_outcome": "Higher accuracy than logistic regression.",
+      "key_references": [
+        "Constructed fixture paper B (not a real publication)"
+      ]
+    },
+    {
+      "id": "H2",
+      "title": "Depth helps",
+      "description": "Deeper mixers improve accuracy.",
+      "rationale": "More capacity.",
+      "expected_outcome": "Small gains.",
+      "key_references": []
+    }
+  ],
+  "selected_hypothesis": {
+    "id": "H1",
+    "justification": "Clearest experimental validation path."
+  }
+}

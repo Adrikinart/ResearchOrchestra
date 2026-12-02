@@ -1,0 +1,17 @@
+{
+  "analysis": {
+    "summary": "Adaptive Dropout reaches 0.99 accuracy in the best case (narrative claim, not a measurement).",
+    "key_findings": [
+      "Adaptive dropout is better than standard dropout."
+    ]
+  },
+  "computational_analysis": {
+    "comparisons": []
+  },
+  "figures": [],
+  "execution_output": {
+    "experiment_status": "success"
+  },
+  "experiment_summary": "# Experiment summary\n\nConstructed fixture narrative.\n",
+  "experiment_summary_path": "/home/fixture-user/.nanoresearch/workspace/research/py11fixture01/drafts/experiment_summary.md"
+}

@@ -1,0 +1,358 @@
+{
+  "$defs": {
+    "ArtifactReference": {
+      "additionalProperties": false,
+      "description": "A content-addressed reference to a file. ``path`` is relative to the study root\nfor ``storage == 'study'`` and absolute (or URI) for ``external`` storage.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytes"
+        },
+        "role": {
+          "default": "artifact",
+          "title": "Role",
+          "type": "string"
+        },
+        "storage": {
+          "default": "study",
+          "enum": [
+            "study",
+            "external",
+            "snapshot"
+          ],
+          "title": "Storage",
+          "type": "string"
+        },
+        "hash_scope": {
+          "default": "sha256 of full file bytes",
+          "title": "Hash Scope",
+          "type": "string"
+        },
+        "immutable_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Immutable Location"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArtifactReference",
+      "type": "object"
+    },
+    "FigureRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "data_csv": {
+          "title": "Data Csv",
+          "type": "string"
+        },
+        "script": {
+          "title": "Script",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Image"
+        },
+        "status": {
+          "enum": [
+            "rendered",
+            "not_rendered"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "data_csv",
+        "script",
+        "image",
+        "status"
+      ],
+      "title": "FigureRef",
+      "type": "object"
+    },
+    "SnapshotExperiment": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "definition_digest": {
+          "title": "Definition Digest",
+          "type": "string"
+        },
+        "run_fingerprints": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Run Fingerprints",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "definition_digest",
+        "run_fingerprints"
+      ],
+      "title": "SnapshotExperiment",
+      "type": "object"
+    },
+    "TableRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "csv": {
+          "title": "Csv",
+          "type": "string"
+        },
+        "markdown": {
+          "title": "Markdown",
+          "type": "string"
+        },
+        "latex": {
+          "title": "Latex",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "rounding": {
+          "title": "Rounding",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "csv",
+        "markdown",
+        "latex",
+        "columns",
+        "rounding"
+      ],
+      "title": "TableRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "experiments": {
+      "items": {
+        "$ref": "#/$defs/SnapshotExperiment"
+      },
+      "title": "Experiments",
+      "type": "array"
+    },
+    "included_attempts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Included Attempts",
+      "type": "array"
+    },
+    "excluded_attempts": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Excluded Attempts",
+      "type": "array"
+    },
+    "unsuccessful_attempts": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Unsuccessful Attempts",
+      "type": "array"
+    },
+    "records": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Records",
+      "type": "object"
+    },
+    "tables": {
+      "items": {
+        "$ref": "#/$defs/TableRef"
+      },
+      "title": "Tables",
+      "type": "array"
+    },
+    "figures": {
+      "items": {
+        "$ref": "#/$defs/FigureRef"
+      },
+      "title": "Figures",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "external_artifacts": {
+      "items": {
+        "$ref": "#/$defs/ArtifactReference"
+      },
+      "title": "External Artifacts",
+      "type": "array"
+    },
+    "policy": {
+      "additionalProperties": true,
+      "title": "Policy",
+      "type": "object"
+    },
+    "content_digest": {
+      "description": "Digest of the selection and all materialized evidence content",
+      "title": "Content Digest",
+      "type": "string"
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes"
+    },
+    "generator": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Generator",
+      "type": "object"
+    }
+  },
+  "required": [
+    "id",
+    "created_at",
+    "title",
+    "experiments",
+    "included_attempts",
+    "records",
+    "tables",
+    "figures",
+    "limitations",
+    "policy",
+    "content_digest",
+    "generator"
+  ],
+  "title": "EvidenceSnapshot",
+  "type": "object"
+}

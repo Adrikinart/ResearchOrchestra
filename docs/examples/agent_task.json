@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0",
+  "id": "T-0001",
+  "kind": "paperorchestra.write",
+  "title": "Write manuscript ms-0001 with PaperOrchestra from ev-0001",
+  "status": "awaiting_agent",
+  "created_at": "2026-12-02T10:27:15.831744Z",
+  "stage_item": "manuscript:ms-0001:write",
+  "workspace": "manuscript/ms-0001/workspace",
+  "inputs": [
+    {
+      "path": "manuscript/ms-0001/workspace/inputs/README.md",
+      "sha256": "450cc693333639853fb44f07d3ead8de13179a4d51861c39c3e639fb44ea4288",
+      "bytes": 754,
+      "role": "PaperOrchestra input (read-only)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/inputs/conference_guidelines.md",
+      "sha256": "59e6440eef3d8755aa9017414ec0df00a3d3b28221d4d550a5849f27fa62cbf8",
+      "bytes": 1848,
+      "role": "PaperOrchestra input (read-only)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/inputs/experimental_log.md",
+      "sha256": "50f34baae83ae4bd291e732e1d6b6e1d0b921cdc010aba68bd903cac759a65de",
+      "bytes": 4717,
+      "role": "PaperOrchestra input (read-only)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/inputs/figures/fig_exp_001_test_mse.png",
+      "sha256": "9010ec215bbfdab849da3b3339a345d39a3a9c5a3680ce92bf8fa197311771cf",
+      "bytes": 43798,
+      "role": "PaperOrchestra input (read-only)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/inputs/idea.md",
+      "sha256": "34c509001a8e24612b16549cc33fc80d202daf7832367673029f955e1936fbfc",
+      "bytes": 1982,
+      "role": "PaperOrchestra input (read-only)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/inputs/template.tex",
+      "sha256": "fddce89c5ffb285662700ab008f930161299a15deb4735569a2ad47563497cc2",
+      "bytes": 1447,
+      "role": "PaperOrchestra input (read-only)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    },
+    {
+      "path": "evidence/ev-0001/MANIFEST.json",
+      "sha256": "025343822352967c9e43b84a7e6854c17d77afb3bd61a97052148964b9c3223f",
+      "bytes": 3793,
+      "role": "authoritative evidence snapshot manifest (read-only)",
+      "storage": "study",
+      "hash_scope": "sha256 of full file bytes",
+      "immutable_location": null,
+      "note": null
+    }
+  ],
+  "instructions": [
+    {
+      "path": ".claude/skills/paper-orchestra/SKILL.md",
+      "revision": "bd37acd31b96be75df0ac93f97070aa80c354c2c",
+      "sha256": "79b1eda4c595843efa239bb591e2ddef51f57131d4d301339f826bd0657be0e2",
+      "description": "PaperOrchestra orchestrator skill (pinned project-local copy). Follow it."
+    },
+    {
+      "path": ".claude/skills/paper-orchestra/references/io-contract.md",
+      "revision": "bd37acd31b96be75df0ac93f97070aa80c354c2c",
+      "sha256": "78371f9c365f03beb21c60afbfb2dbfd764d97bdaeb95acd8b3460de7cbff76d",
+      "description": "Workspace layout and input contract."
+    },
+    {
+      "path": ".claude/skills/paper-orchestra/references/profiles.md",
+      "revision": "bd37acd31b96be75df0ac93f97070aa80c354c2c",
+      "sha256": "115649ed3a2989b709478b00551c6ffc313a964424430688b776ff978d366fed",
+      "description": "Profiles; the internal draft uses short-report unless a venue is configured."
+    },
+    {
+      "path": ".researchorchestra/reference/handoff-protocol.md",
+      "revision": null,
+      "sha256": null,
+      "description": "ResearchOrchestra claim registry and annotation rules."
+    }
+  ],
+  "expected_outputs": [
+    {
+      "path": "manuscript/ms-0001/workspace/outline.json",
+      "required": true,
+      "description": "Step 1 output"
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/drafts/paper.tex",
+      "required": true,
+      "description": "Step 4 output"
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/final/paper.tex",
+      "required": true,
+      "description": "accepted manuscript source"
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/final/paper.pdf",
+      "required": false,
+      "description": "compiled PDF if LaTeX is available; otherwise record the blocker in the claims file notes"
+    },
+    {
+      "path": "manuscript/ms-0001/workspace/refs.bib",
+      "required": false,
+      "description": "verified bibliography (Step 3)"
+    },
+    {
+      "path": "manuscript/ms-0001/ro/claims.yaml",
+      "required": true,
+      "description": "ResearchOrchestra claim registry (see handoff-protocol.md); headline claims flagged"
+    }
+  ],
+  "constraints": [
+    "Do not modify `manuscript/ms-0001/workspace/inputs/`, `evidence/`, `results/` or `experiments/` (hash-checked on completion).",
+    "Never invent, reconstruct or extrapolate numbers; every number must trace to experimental_log.md.",
+    "Do not invent authors, affiliations, venues, deadlines or acknowledgements.",
+    "Do not claim statistical significance (none was computed).",
+    "State that results are synthetic when the snapshot limitations say so.",
+    "Writers may create drafts, figures and refinement snapshots only inside the workspace."
+  ],
+  "completion_checks": [
+    "required outputs exist; inputs and snapshot unchanged (hashes)",
+    "claims.yaml validates as a ClaimRegistry for this manuscript and snapshot",
+    "every `% ro-claim:` id in final/paper.tex is registered, and at least one claim is headline",
+    "then run `ro audit claims ms-0001` (deterministic + upstream checks, raw reports retained)"
+  ],
+  "recovery": [
+    "If a PaperOrchestra gate fails, fix the draft and re-run the gate as the skill instructs.",
+    "If inputs are wrong, do not edit them: fix the source records, freeze a new snapshot and re-export.",
+    "If `ro task complete` reports problems, address them and run it again."
+  ],
+  "related": {
+    "manuscript": "ms-0001",
+    "snapshot": "ev-0001",
+    "paperorchestra_commit": "bd37acd31b96be75df0ac93f97070aa80c354c2c"
+  },
+  "completion": null
+}

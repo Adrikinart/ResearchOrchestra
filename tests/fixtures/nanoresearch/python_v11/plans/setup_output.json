@@ -1,0 +1,7 @@
+{
+  "env_kind": "venv",
+  "python": "3.11",
+  "packages": [
+    "numpy"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "id": "synthetic-linear-v1",
+  "description": "Synthetic linear-regression data: 30 correlated features from 5 latent factors, sparse ground-truth weights, Gaussian noise.",
+  "nature": "synthetic",
+  "files": [
+    {
+      "path": "data/synthetic_linear_v1.csv",
+      "sha256": "f80feef8fd4f1b56625c57a48e6b6b3c2282b5396a002eac29157707bd7027c5",
+      "bytes": 267919,
+      "storage": "study"
+    }
+  ],
+  "split_manifest": {
+    "path": "data/splits_v1.json",
+    "sha256": "edc0eb059d9651c7144555c69fafe574a4742716ce4d2cd71303312b4cf9b4ba",
+    "bytes": 5101,
+    "storage": "study"
+  },
+  "split_sizes": {
+    "train": 40,
+    "val": 100,
+    "test": 500
+  },
+  "hashing_scope": "sha256 over the full bytes of every listed file and of the split manifest",
+  "generated_by": "python src/make_dataset.py --out data --seed 1234",
+  "identity_fields": {},
+  "registered_at": "2026-12-02T10:27:08.016523Z",
+  "digest": "c6efba6845d663ac3ce2f626b899a859b3f66abff38af9e18d7a6ac589e43edf"
+}

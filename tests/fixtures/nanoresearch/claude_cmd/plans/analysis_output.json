@@ -1,0 +1,27 @@
+{
+  "comparison_matrix": {
+    "methods": [
+      "Gated Feature Mixer",
+      "Logistic Regression"
+    ],
+    "datasets": [
+      "fixture-dataset"
+    ],
+    "results": {}
+  },
+  "ablation_results": {
+    "variants": [
+      {
+        "name": "w/o gate",
+        "delta": "narrative only"
+      }
+    ]
+  },
+  "key_findings": [
+    "The gate appears to help (interpretation, not a measurement)."
+  ],
+  "limitations": [
+    "Constructed fixture; tiny sample."
+  ],
+  "tables": []
+}

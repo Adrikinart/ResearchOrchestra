@@ -1,0 +1,12 @@
+schema_version: '1.0'
+id: q-001
+text: Does L2 weight decay reduce held-out error of an SGD-trained linear model when training data are
+  scarce and features are correlated? (synthetic demonstration)
+motivation: Demonstrates the ResearchOrchestra workflow end to end on a CPU-only synthetic task.
+scope: One synthetic generator, one data draw, two conditions, three seeds.
+expected_contribution: A reproducible, provenance-tracked demonstration of the workflow; no scientific
+  contribution about real data is claimed.
+status: open
+origin:
+  kind: demo
+created_at: '2026-12-02T10:27:07.729752Z'

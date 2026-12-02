@@ -1,0 +1,48 @@
+# Data contracts (schema {{ schema_version }})
+
+JSON Schemas for every record are exported with `ro schemas export <dir>`. This page summarizes the
+contracts an agent touches directly.
+
+## Run metrics file (written by study code to `$RO_OUTPUT_DIR/metrics.json`)
+
+```json
+{"schema": "researchorchestra.run_metrics/1",
+ "metrics": [
+   {"name": "test_mse", "value": 0.1234, "split": "test", "n_units": 500,
+    "uncertainty": {"kind": "ci", "level": 0.95, "low": 0.11, "high": 0.13,
+                    "method": "percentile bootstrap over test examples", "n_resamples": 1000}},
+   {"name": "val_mse", "value": null, "split": "val", "missing_reason": "validation disabled"}]}
+```
+
+Units, direction, aggregation and unit of analysis come from the experiment definition and are
+authoritative. A run succeeds only if it exits 0 **and** every required metric is present, finite, on
+the declared split, and every `output_contract.required_files` entry exists. A metrics file alone
+never implies success. The executor passes `RO_OUTPUT_DIR`, `RO_SEED`, `RO_CONDITION`, `RO_CONFIG`.
+
+## Experiment definition (`experiments/<exp-id>/definition.yaml`)
+
+Required: `id`, `title`, `hypothesis_id`, `protocol {id, version, path}`, `comparison {kind,
+description, baseline, treatments}`, `conditions[] {id, label, role, description, config_overrides}`,
+`dataset {id, manifest, split_policy {method, seed, protected_splits, selection_split, grouping_keys,
+frozen}}`, `command {argv, cwd, env, output_contract}`, `metrics[] {name, version, definition, units,
+direction, split, aggregation, unit_of_analysis, primary, required, display_decimals}`, `seeds`,
+`resources {device, timeout_seconds, max_attempts_per_run, cpu_threads}`, `analysis_kind`.
+
+`command.argv` is an argument vector (never a shell string) and may use the placeholders `{python}`,
+`{seed}`, `{condition}`, `{output_dir}`, `{config}`, `{study}`. The resolved config (base `config`
+file + condition overrides + seed) is written per attempt.
+
+## Records written by the CLI
+- `experiments/<exp>/attempts/<attempt-id>.json` — RunAttempt: argv, cwd, timestamps, status, exit
+  code, logs, code revision (commit, dirty flag, patch/snapshot + digest), resolved config, environment
+  allow-list, device, dataset identity (manifest digest, split manifest hash, hashing scope), outputs
+  with hashes, provenance category (`fresh_execution` | `imported_historical` | `test_fixture`) and
+  data nature (`synthetic` | `real_world` | `unknown`).
+- `results/<exp>/<run-key>/<attempt-id>/metric_records.json` — MetricRecords with metric version,
+  raw value (never rounded), units, direction, split, aggregation, n_units, unit kind, uncertainty
+  (only if computed, with method) and the exact source location (path, sha256, JSON pointer).
+- `evidence/<ev-id>/` — immutable snapshot: `snapshot.json`, `MANIFEST.json`, `records/`, `raw/`,
+  `tables/*.{csv,md,tex,cells.json}`, `figures/*.{csv,py,png}`, `LIMITATIONS.md`.
+- `manuscript/<ms-id>/workspace/` — native PaperOrchestra workspace; `manuscript/<ms-id>/ro/` —
+  ResearchOrchestra sidecar (export manifest, cell map, result macros, validation report, claims,
+  audits).

@@ -1,0 +1,63 @@
+{
+  "runs": [
+    {
+      "run_id": "proposed_main",
+      "role": "proposed",
+      "status": "success",
+      "runtime_seconds": 41.2,
+      "config": {
+        "rate": "adaptive"
+      },
+      "artifact_paths": [
+        "results/metrics.json"
+      ],
+      "failure_reason": ""
+    },
+    {
+      "run_id": "baseline_standard",
+      "role": "baseline",
+      "status": "completed",
+      "runtime_seconds": 38.0,
+      "config": {
+        "rate": 0.5
+      },
+      "artifact_paths": [
+        "results/metrics.json"
+      ],
+      "failure_reason": ""
+    },
+    {
+      "run_id": "baseline_none",
+      "role": "baseline",
+      "status": "ok",
+      "runtime_seconds": 36.5,
+      "config": {
+        "rate": 0.0
+      },
+      "artifact_paths": [
+        "results/metrics.json"
+      ],
+      "failure_reason": ""
+    },
+    {
+      "run_id": "ablation_no_schedule",
+      "role": "ablation",
+      "status": "success",
+      "runtime_seconds": 40.1,
+      "config": {},
+      "artifact_paths": [
+        "results/metrics.json"
+      ],
+      "failure_reason": ""
+    },
+    {
+      "run_id": "ablation_no_gating",
+      "role": "ablation",
+      "status": "failed",
+      "runtime_seconds": 3.2,
+      "config": {},
+      "artifact_paths": [],
+      "failure_reason": "RuntimeError: shape mismatch in gating layer"
+    }
+  ]
+}

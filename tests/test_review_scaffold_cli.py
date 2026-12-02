@@ -1,0 +1,137 @@
+"""Offline tests: review findings and proposals, study scaffolding, task packets, CLI behaviour."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+from conftest import setup_toy, toy_definition
+from researchorchestra.errors import PolicyViolation, ROError
+from researchorchestra.project import Study
+from researchorchestra.review import create_proposal, decide_proposal, import_findings
+from researchorchestra.runs import execute_experiment
+from researchorchestra.scaffold import AGENTS, SKILLS, init_study
+from researchorchestra.util import atomic_write_text, dump_yaml
+
+RO = [sys.executable, "-m", "researchorchestra.cli"]
+
+
+def _finding(study, tmp_path):
+    f = tmp_path / "f.yaml"
+    f.write_text(dump_yaml({"findings": [{"severity": "major", "category": "generalization",
+                                          "text": "single data draw", "rationale": "seeds vary init only"}]}))
+    return import_findings(study, f, "methodology pass 1", "reviewer", "agent")
+
+
+def _proposal(tmp_path, **kw):
+    body = {"title": "repeat over draws", "motivating_findings": ["F-001"], "hypothesis": "sign holds",
+            "comparison": "base vs var", "datasets_splits": "new draws", "metrics": ["score"],
+            "estimated_resources": {"cpu_seconds": {"estimate": 10, "low": 5, "high": 40, "unit": "CPU seconds"}},
+            "resource_uncertainty_note": "scaled from recorded runs", "expected_artifacts": ["snapshot"], **kw}
+    p = tmp_path / "p.yaml"
+    p.write_text(dump_yaml(body))
+    return p
+
+
+def test_findings_import_is_idempotent(study, tmp_path):
+    assert [f.id for f in _finding(study, tmp_path)] == ["F-001"]
+    assert _finding(study, tmp_path) == []
+    assert study.findings()[0].label == "judgment"
+
+
+def test_proposal_never_executes_until_accepted(study, tmp_path):
+    exp = setup_toy(study, toy_definition(seeds=[0]))
+    _finding(study, tmp_path)
+    draft = toy_definition(seeds=[1])
+    prop = create_proposal(study, _proposal(tmp_path, draft_definition=draft))
+    assert prop.status == "proposed" and len(study.definitions()) == 1
+    assert study.attempts(exp) == []
+    res = decide_proposal(study, prop.id, "accepted", "Researcher", "researcher", "worth checking")
+    new = res["experiment"]
+    assert new == "exp-002" and study.definition(new).origin["proposal"] == prop.id
+    assert study.attempts(new) == []  # acceptance creates a definition; it does not run it
+    assert (study.p("reviews") / "decisions" / f"{res['decision']}.yaml").exists()
+
+
+def test_protected_proposal_needs_researcher(study, tmp_path):
+    setup_toy(study, toy_definition(seeds=[0]))
+    _finding(study, tmp_path)
+    prop = create_proposal(study, _proposal(tmp_path, changes_protected_protocol=True))
+    with pytest.raises(PolicyViolation):
+        decide_proposal(study, prop.id, "accepted", "an agent", "agent", "looks fine")
+    res = decide_proposal(study, prop.id, "accepted", "Researcher", "researcher", "agreed change")
+    assert "needs_definition" in res["status"]
+    with pytest.raises(ROError):
+        execute_experiment(study, res["experiment"])  # no runnable definition exists
+
+
+def test_init_preserves_existing_instructions_and_settings(tmp_path):
+    root = tmp_path / "existing"
+    (root / ".claude" / "skills" / "research-plan").mkdir(parents=True)
+    (root / ".claude" / "skills" / "research-plan" / "SKILL.md").write_text("---\nname: research-plan\n"
+                                                                             "description: mine\n---\nmine\n")
+    (root / ".claude" / "settings.json").write_text('{"permissions": {"allow": []}}')
+    (root / "CLAUDE.md").write_text("# My project\nKeep this.\n")
+    rep = init_study(root, python=sys.executable, install_integrations=False)
+    assert (root / "CLAUDE.md").read_text().startswith("# My project\nKeep this.\n")
+    assert "@.researchorchestra/CLAUDE.researchorchestra.md" in (root / "CLAUDE.md").read_text()
+    assert list((root / ".researchorchestra" / "backup").glob("CLAUDE.md.*.orig"))
+    assert "mine" in (root / ".claude/skills/research-plan/SKILL.md").read_text()
+    assert any("research-plan" in s for s in rep["skipped"])
+    assert (root / ".claude" / "settings.json").read_text() == '{"permissions": {"allow": []}}'
+
+
+def test_generated_skills_and_agents_have_valid_frontmatter(study):
+    for s in SKILLS:
+        text = (study.root / ".claude" / "skills" / s / "SKILL.md").read_text()
+        fm = yaml.safe_load(text.split("---")[1])
+        assert fm["name"] == s and len(fm["description"]) > 40
+        for section in ("## Purpose", "## Required inputs", "## CLI operations", "## Upstream workflow reference",
+                        "## Expected artifacts", "## Completion checks", "## Recovery"):
+            assert section in text, (s, section)
+    for a in AGENTS:
+        fm = yaml.safe_load((study.root / ".claude" / "agents" / f"{a}.md").read_text().split("---")[1])
+        assert fm["name"] == a and fm["description"] and fm["tools"]
+    assert len((study.root / "CLAUDE.md").read_text().splitlines()) < 60
+
+
+def test_cli_init_status_and_exit_codes(tmp_path):
+    root = tmp_path / "cli-study"
+    r = subprocess.run([*RO, "init", str(root), "--no-integrations", "--json"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    st = subprocess.run([*RO, "-C", str(root), "status", "--json"], capture_output=True, text=True)
+    assert st.returncode == 0 and json.loads(st.stdout)["experiments"] == []
+    q = subprocess.run([*RO, "-C", str(root), "question", "add", "--text", "Q?"], capture_output=True, text=True)
+    assert q.returncode == 0 and "recorded q-001" in q.stdout
+    tp = subprocess.run([*RO, "-C", str(root), "task", "prepare", "plan", "q-001"], capture_output=True, text=True)
+    assert tp.returncode == 0 and "prepared task T-0001" in tp.stdout
+    assert "awaiting_agent" in tp.stdout
+    tc = subprocess.run([*RO, "-C", str(root), "task", "complete", "T-0001"], capture_output=True, text=True)
+    assert tc.returncode == 2 and "required output missing" in tc.stdout  # nothing produced -> not completed
+    s = Study(root)
+    assert s.task("T-0001").status == "failed_validation"
+    bad = subprocess.run([*RO, "-C", str(root), "run", "exp-999", "--json"], capture_output=True, text=True)
+    assert bad.returncode == 1 and json.loads(bad.stdout)["error"] == "ROError"
+
+
+def test_analysis_task_rejects_untraceable_numbers(study):
+    from researchorchestra.evidence import freeze
+    from researchorchestra.research_tasks import prepare
+    from researchorchestra.tasks import complete_task
+
+    exp = setup_toy(study)
+    execute_experiment(study, exp)
+    snap, _ = freeze(study, [exp])
+    t = prepare(study, "analyze", snap.id)
+    out = study.abs(t.related["output"])
+    atomic_write_text(out, "## Interpretation\nThe variant mean was 0.505 versus 1.005; a 49.75% reduction.\n")
+    rep = complete_task(study, t.id)
+    assert not rep["passed"] and any("49.75" in p for p in rep["problems"])
+    atomic_write_text(out, "## Interpretation (labeled)\nThe variant mean was 0.505 versus 1.005.\n")
+    t2 = study.task(t.id)
+    assert t2.status == "failed_validation"
+    assert complete_task(study, t.id)["passed"]

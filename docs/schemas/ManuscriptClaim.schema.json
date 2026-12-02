@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "ClaimEvidenceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "<table_id>/<row_key>/<column_key> from the export cell map",
+          "title": "Cell"
+        },
+        "metric_record": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metric Record"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        }
+      },
+      "title": "ClaimEvidenceRef",
+      "type": "object"
+    },
+    "SemanticReview": {
+      "additionalProperties": false,
+      "description": "A labeled judgment. Never produced by deterministic code.",
+      "properties": {
+        "verdict": {
+          "$ref": "#/$defs/SemanticVerdict"
+        },
+        "reviewer": {
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "reviewer_kind": {
+          "enum": [
+            "human",
+            "agent"
+          ],
+          "title": "Reviewer Kind",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "at": {
+          "title": "At",
+          "type": "string"
+        },
+        "label": {
+          "const": "judgment",
+          "default": "judgment",
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict",
+        "reviewer",
+        "reviewer_kind",
+        "rationale",
+        "at"
+      ],
+      "title": "SemanticReview",
+      "type": "object"
+    },
+    "SemanticVerdict": {
+      "enum": [
+        "supported",
+        "partially_supported",
+        "not_supported",
+        "needs_review"
+      ],
+      "title": "SemanticVerdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^C[0-9]{3,}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "headline_result",
+        "numeric_result",
+        "comparison",
+        "qualitative",
+        "cited_fact",
+        "method_description"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "headline": {
+      "default": false,
+      "title": "Headline",
+      "type": "boolean"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/ClaimEvidenceRef"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "literature": {
+      "description": "BibTeX keys",
+      "items": {
+        "type": "string"
+      },
+      "title": "Literature",
+      "type": "array"
+    },
+    "location": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Location"
+    },
+    "review": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SemanticReview"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "id",
+    "text",
+    "kind"
+  ],
+  "title": "ManuscriptClaim",
+  "type": "object"
+}

@@ -1,0 +1,61 @@
+{
+  "session_id": "3f2b9c1e-0000-4000-8000-00000000c0de",
+  "topic": "Gated feature mixing for small tabular data (constructed fixture topic)",
+  "paper_mode": "original_research",
+  "created_at": "2026-03-18T10:00:00Z",
+  "current_stage": "figure_gen",
+  "stages": {
+    "ideation": {
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z"
+    },
+    "planning": {
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z"
+    },
+    "setup": {
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z"
+    },
+    "coding": {
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z"
+    },
+    "execution": {
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z"
+    },
+    "analysis": {
+      "status": "completed",
+      "started_at": "2026-03-18T10:00:00Z",
+      "completed_at": "2026-03-18T10:00:00Z"
+    },
+    "figure_gen": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null
+    },
+    "writing": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null
+    },
+    "review": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null
+    }
+  },
+  "artifacts": [
+    "papers/ideation_output.json",
+    "plans/experiment_blueprint.json",
+    "plans/coding_output.json",
+    "plans/execution_output.json",
+    "plans/analysis_output.json"
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "AnalysisKind": {
+      "enum": [
+        "confirmatory",
+        "exploratory"
+      ],
+      "title": "AnalysisKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "question_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Question Id"
+    },
+    "statement": {
+      "title": "Statement",
+      "type": "string"
+    },
+    "rationale": {
+      "default": "",
+      "title": "Rationale",
+      "type": "string"
+    },
+    "predictions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Predictions",
+      "type": "array"
+    },
+    "analysis_kind": {
+      "$ref": "#/$defs/AnalysisKind",
+      "default": "confirmatory"
+    },
+    "status": {
+      "default": "active",
+      "enum": [
+        "draft",
+        "active",
+        "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "label": {
+      "const": "hypothesis",
+      "default": "hypothesis",
+      "title": "Label",
+      "type": "string"
+    },
+    "origin": {
+      "additionalProperties": true,
+      "title": "Origin",
+      "type": "object"
+    },
+    "upstream_metadata": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Upstream Metadata"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "statement",
+    "created_at"
+  ],
+  "title": "Hypothesis",
+  "type": "object"
+}

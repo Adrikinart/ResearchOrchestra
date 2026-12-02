@@ -1,0 +1,6 @@
+{
+  "summary": "All runs finished locally; see experiment/results/metrics.json.",
+  "results_files": [
+    "experiment/results/metrics.json"
+  ]
+}

@@ -1,0 +1,110 @@
+schema_version: '1.0'
+id: exp-001
+version: 1
+title: L2 weight decay vs no weight decay for SGD linear regression (synthetic demo)
+hypothesis_id: h-001
+protocol:
+  id: linreg-protocol
+  version: '1'
+  path: research/protocols/linreg-protocol-v1.md
+analysis_kind: confirmatory
+comparison:
+  kind: baseline_vs_variant
+  description: weight decay 0.05 versus no weight decay
+  baseline: baseline
+  treatments:
+  - ridge
+conditions:
+- id: baseline
+  label: No weight decay
+  role: baseline
+  description: minibatch SGD without weight decay
+  config_overrides:
+    weight_decay: 0.0
+- id: ridge
+  label: Weight decay 0.05
+  role: treatment
+  description: minibatch SGD with L2 weight decay lambda = 0.05 fixed a priori
+  config_overrides:
+    weight_decay: 0.05
+dataset:
+  id: synthetic-linear-v1
+  manifest: data/manifests/synthetic-linear-v1.json
+  split_policy:
+    method: random permutation by generator seed 1234; index lists in data/splits_v1.json
+    seed: 1234
+    protected_splits:
+    - test
+    selection_split: val
+    grouping_keys: []
+    frozen: true
+    notes: ''
+command:
+  argv:
+  - '{python}'
+  - src/train.py
+  - --config
+  - '{config}'
+  - --output-dir
+  - '{output_dir}'
+  cwd: .
+  env: {}
+  output_contract:
+    metrics_file: metrics.json
+    required_files:
+    - predictions.csv
+config: configs/base.yaml
+metrics:
+- name: test_mse
+  version: '1'
+  definition: mean squared error on the test split
+  units: squared target units
+  direction: minimize
+  split: test
+  aggregation: mean over test examples
+  unit_of_analysis: test example
+  primary: true
+  required: true
+  display_decimals: 3
+  label: Test MSE
+- name: test_mae
+  version: '1'
+  definition: mean absolute error on the test split
+  units: target units
+  direction: minimize
+  split: test
+  aggregation: mean over test examples
+  unit_of_analysis: test example
+  primary: false
+  required: true
+  display_decimals: 3
+  label: Test MAE
+- name: val_mse
+  version: '1'
+  definition: mean squared error on the validation split
+  units: squared target units
+  direction: minimize
+  split: val
+  aggregation: mean over validation examples
+  unit_of_analysis: validation example
+  primary: false
+  required: true
+  display_decimals: 3
+  label: Validation MSE
+seeds:
+- 0
+- 1
+- 2
+resources:
+  device: cpu
+  timeout_seconds: 60
+  max_attempts_per_run: 2
+  cpu_threads: 1
+  max_parallel: 1
+source_paths:
+- src
+status: defined
+origin:
+  kind: manual
+upstream_link: null
+notes: ''

@@ -1,0 +1,121 @@
+{
+  "schema_version": "1.0",
+  "id": "ev-0001",
+  "created_at": "2026-12-02T10:27:15.409054Z",
+  "title": "Synthetic weight-decay demonstration",
+  "experiments": [
+    {
+      "id": "exp-001",
+      "version": 1,
+      "definition_digest": "b4405c4112d91201c9077a7c7e3f955440dd305360dc4d3c39d42f439263c242",
+      "run_fingerprints": {
+        "baseline-s0": "793ccfdaaebd7d833590669df4ddbe266923480927a299dd0d2ae270195282e9",
+        "baseline-s1": "26454c68d8db4837baa01f42548439762df4a35c40f43fa0188e4f6715a67f7f",
+        "baseline-s2": "3c31e19fbef5521af9f9184b81d13dfb09c1fbbc56bfbc5cb05d99c7c5ef46a0",
+        "ridge-s0": "be298b5a8558d55015903db431f1f8de690036b40704b7f37ee2c240019838c1",
+        "ridge-s1": "a28302bc4f62972dcee381eb3182cc9f3e1fddf1064be5a786a5eef5252797ad",
+        "ridge-s2": "25afa8342d8fefdf64103601bb1da04508623b3ceabd910815ad929000fd59ed"
+      }
+    }
+  ],
+  "included_attempts": [
+    "exp-001.baseline.s0.a1",
+    "exp-001.baseline.s1.a1",
+    "exp-001.baseline.s2.a1",
+    "exp-001.ridge.s0.a1",
+    "exp-001.ridge.s1.a1",
+    "exp-001.ridge.s2.a1"
+  ],
+  "excluded_attempts": [],
+  "unsuccessful_attempts": [],
+  "records": {
+    "definitions": "records/definitions",
+    "attempts": "records/attempts.json",
+    "metric_records": "records/metric_records.json",
+    "aggregates": "records/aggregates.json",
+    "protocols": "records/protocols",
+    "datasets": "records/datasets"
+  },
+  "tables": [
+    {
+      "id": "exp-001_main",
+      "title": "Main comparison for exp-001: mean and sample standard deviation across seeds",
+      "csv": "tables/exp-001_main.csv",
+      "markdown": "tables/exp-001_main.md",
+      "latex": "tables/exp-001_main.tex",
+      "columns": [
+        "condition",
+        "role",
+        "test_mse_mean",
+        "test_mse_sd",
+        "test_mae_mean",
+        "test_mae_sd",
+        "val_mse_mean",
+        "val_mse_sd",
+        "n_seeds"
+      ],
+      "rounding": "Display values are rounded half-up from the shortest decimal representation of the raw IEEE-754 value, to the number of decimals declared per metric; raw values are stored unrounded in CSV/JSON records."
+    },
+    {
+      "id": "exp-001_per_run",
+      "title": "Per-run values for exp-001 (included runs only)",
+      "csv": "tables/exp-001_per_run.csv",
+      "markdown": "tables/exp-001_per_run.md",
+      "latex": "tables/exp-001_per_run.tex",
+      "columns": [
+        "condition",
+        "seed",
+        "test_mse",
+        "test_mse_ci_low",
+        "test_mse_ci_high",
+        "test_mae",
+        "val_mse"
+      ],
+      "rounding": "Display values are rounded half-up from the shortest decimal representation of the raw IEEE-754 value, to the number of decimals declared per metric; raw values are stored unrounded in CSV/JSON records."
+    },
+    {
+      "id": "exp-001_runs",
+      "title": "Run accounting for exp-001",
+      "csv": "tables/exp-001_runs.csv",
+      "markdown": "tables/exp-001_runs.md",
+      "latex": "tables/exp-001_runs.tex",
+      "columns": [
+        "condition",
+        "seed",
+        "attempts",
+        "final_status",
+        "included",
+        "reason"
+      ],
+      "rounding": "Display values are rounded half-up from the shortest decimal representation of the raw IEEE-754 value, to the number of decimals declared per metric; raw values are stored unrounded in CSV/JSON records."
+    }
+  ],
+  "figures": [
+    {
+      "id": "fig_exp_001_test_mse",
+      "title": "Test MSE per seed and mean per condition (exp-001)",
+      "data_csv": "figures/fig_exp_001_test_mse.csv",
+      "script": "figures/fig_exp_001_test_mse.py",
+      "image": "figures/fig_exp_001_test_mse.png",
+      "status": "rendered",
+      "reason": null
+    }
+  ],
+  "limitations": [
+    "exp-001 uses the synthetic dataset 'synthetic-linear-v1'. These are demonstration/simulation results and are not evidence about real-world data or human behaviour.",
+    "exp-001: 3 seed(s) per condition on one fixed data split; the reported SD across seeds reflects optimization variability only, not variability over datasets or splits.",
+    "No statistical significance test was computed for any comparison in this snapshot."
+  ],
+  "external_artifacts": [],
+  "policy": {
+    "imported_historical_runs": "label",
+    "rounding": "Display values are rounded half-up from the shortest decimal representation of the raw IEEE-754 value, to the number of decimals declared per metric; raw values are stored unrounded in CSV/JSON records.",
+    "aggregation": "mean across seeds; SD = sample standard deviation (ddof=1) across seeds; each seed is one independent training run on the same fixed data split, so it reflects optimization variability, not data-sampling variability"
+  },
+  "content_digest": "0b0939ad8144f3f13a9fc15f25a47bf4dbc06dcb1a4b1f5bb4e85b7c8dd00b66",
+  "supersedes": null,
+  "generator": {
+    "name": "researchorchestra",
+    "version": "0.1.0"
+  }
+}

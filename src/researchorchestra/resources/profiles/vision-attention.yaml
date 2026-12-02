@@ -1,0 +1,31 @@
+# Vision / visual-attention profile (gaze, scanpaths, saliency, multimodal representations, JEPA, 3DGS).
+# Every value marked EDIT is a placeholder the researcher must set; nothing here is a claim about a
+# particular dataset, benchmark, device or result.
+profile: vision-attention
+description: Visual attention, gaze and scanpath studies, multimodal and 3D representation learning.
+identity_fields: [subject_id, scene_id, image_id, sequence_id, task_condition]
+grouping_constraints:
+  default_grouping_keys: [subject_id]      # EDIT: e.g. [subject_id, scene_id] for cross-subject+scene splits
+  rule: "identities in grouping_keys must not appear in more than one split"
+coordinate_system:
+  description: "EDIT: e.g. image pixels, origin top-left, x right, y down"
+  image_resolution: null                   # EDIT: [width, height] or per-image in the dataset manifest
+  degrees_of_visual_angle: null            # EDIT: pixels per degree if known
+fixation:
+  duration_units: "ms"                     # EDIT if your data uses samples or seconds
+  detection_algorithm: null                # EDIT: e.g. I-VT with threshold ...; cite the implementation
+paths:                                     # EDIT: external locations are referenced by manifests, not copied
+  raw_gaze_root: null
+  stimuli_root: null
+  checkpoints_root: null
+metric_catalog:
+  # Established metrics must be computed with a cited reference implementation. Approximations get
+  # their own names (e.g. "dtw_approx") and must not reuse these names.
+  saliency: [NSS, AUC-Judd, AUC-Borji, sAUC, CC, KLD, SIM]
+  scanpath: [ScanMatch, MultiMatch, SequenceScore, SemSS, DTW, Levenshtein]
+  representation: [linear_probe_accuracy, kNN_accuracy]
+  notes: "Names only; definitions, implementations and units are declared per experiment."
+units_of_analysis_guidance: >-
+  Fixations, windows and frames from one subject/trial are not independent observations. Aggregate to
+  the subject (or trial) level, or use a model that accounts for grouping, before reporting
+  uncertainty over a population.

@@ -1,0 +1,186 @@
+{
+  "$defs": {
+    "ResourceEstimate": {
+      "additionalProperties": false,
+      "properties": {
+        "estimate": {
+          "title": "Estimate",
+          "type": "number"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "estimate",
+        "low",
+        "high",
+        "unit"
+      ],
+      "title": "ResourceEstimate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "motivating_findings": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Motivating Findings",
+      "type": "array"
+    },
+    "affected_claims": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Affected Claims",
+      "type": "array"
+    },
+    "hypothesis": {
+      "title": "Hypothesis",
+      "type": "string"
+    },
+    "comparison": {
+      "title": "Comparison",
+      "type": "string"
+    },
+    "datasets_splits": {
+      "title": "Datasets Splits",
+      "type": "string"
+    },
+    "metrics": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "estimated_resources": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ResourceEstimate"
+      },
+      "title": "Estimated Resources",
+      "type": "object"
+    },
+    "resource_uncertainty_note": {
+      "title": "Resource Uncertainty Note",
+      "type": "string"
+    },
+    "expected_artifacts": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Expected Artifacts",
+      "type": "array"
+    },
+    "changes_protected_protocol": {
+      "default": false,
+      "title": "Changes Protected Protocol",
+      "type": "boolean"
+    },
+    "changes_scope": {
+      "default": false,
+      "title": "Changes Scope",
+      "type": "boolean"
+    },
+    "exceeds_budget": {
+      "default": false,
+      "title": "Exceeds Budget",
+      "type": "boolean"
+    },
+    "draft_definition": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional complete ExperimentDefinition body used on acceptance",
+      "title": "Draft Definition"
+    },
+    "status": {
+      "default": "proposed",
+      "enum": [
+        "proposed",
+        "accepted",
+        "rejected",
+        "deferred"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "decision_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decision Id"
+    },
+    "resulting_experiment_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resulting Experiment Id"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "motivating_findings",
+    "hypothesis",
+    "comparison",
+    "datasets_splits",
+    "metrics",
+    "estimated_resources",
+    "resource_uncertainty_note",
+    "expected_artifacts",
+    "created_at"
+  ],
+  "title": "ExperimentProposal",
+  "type": "object"
+}

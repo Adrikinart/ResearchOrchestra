@@ -1,0 +1,51 @@
+# Handoff protocol
+
+## Task lifecycle
+1. The CLI prepares a packet: `.researchorchestra/tasks/<T-id>/TASK.md` (+ `task.json`). The stage is
+   now `awaiting_agent`. Preparing a packet never means the stage ran.
+2. You (the host Claude Code session) do the work exactly as the packet says: load the listed pinned
+   instructions by path, read the listed inputs, write only the expected outputs.
+3. Run `ro task complete <T-id>`. The CLI checks required outputs, verifies that read-only inputs
+   are unchanged (hashes), runs kind-specific validators and records output hashes. Machine
+   validation is not scientific review; review is recorded separately as a judgment.
+4. If validation fails the task becomes `failed_validation`; fix and run `ro task complete` again.
+
+Parallel agent work must write to separate task output paths and return to the orchestrator for
+validation. Never let two agents edit the same manifest, experiment directory or manuscript workspace.
+
+## Manuscript claim registry (`manuscript/<ms-id>/ro/claims.yaml`)
+
+```yaml
+schema_version: "1.0"
+manuscript_id: ms-0001
+snapshot_id: ev-0001
+claims:
+  - id: C001
+    kind: headline_result        # headline_result | numeric_result | comparison | qualitative |
+                                 # cited_fact | method_description
+    headline: true
+    text: "Ridge regularization lowered mean test MSE relative to the unregularized baseline."
+    evidence:                    # cells from ro/cell_map.json, or metric record ids
+      - cell: exp-001_main/ridge/test_mse_mean
+      - cell: exp-001_main/baseline/test_mse_mean
+    literature: []               # BibTeX keys; must be verified in citation_pool.json
+```
+
+In the LaTeX source, put each claim sentence on one source line and end that line with
+`% ro-claim: C001` (several ids: `% ro-claim: C001, C002`). Numbers on that line must equal a recorded
+value referenced by one of the claims annotated on that line, at the displayed precision; you may use
+the macros in `ro/result_macros.tex` (e.g. `\roExp...`) to avoid transcription errors. Recorded
+descriptive parameters (numbers in condition labels, configuration values and overrides, seeds, split
+sizes, n, interval level and resample count from the snapshot records) are recognized as parameters,
+not results. Do not state derived numbers (differences, percentages, ratios) that are not recorded
+cells; describe the direction instead or ask for a derived metric to be added to the evidence.
+A citation counts as verified only if its `citation_pool.json` entry has `verified_via` in
+`release.verified_citation_sources` (default: `semantic_scholar`).
+
+## Checks and outcomes
+`ro audit claims <ms-id>` returns per-claim `consistent | unsupported | needs_review | cannot_verify`
+with reasons for: source existence, numeric agreement, bibliographic identity (present *and*
+verified), and the semantic review status (a recorded judgment: `ro claims review`). Upstream
+PaperOrchestra checks are run and retained as raw reports; they are heuristics, not proof.
+`ro audit release <ms-id>` lists each release condition separately; an unsupported headline claim
+can never be compensated by other claims.

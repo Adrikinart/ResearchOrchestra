@@ -1,0 +1,41 @@
+---
+name: research-review
+description: Run a methodology or manuscript review pass for a ResearchOrchestra study, import findings as labeled judgments, record claim-level semantic reviews, and convert findings into typed experiment proposals that never launch training until accepted. Use after analysis or writing.
+argument-hint: "<ev-id|ms-id>"
+---
+
+# research-review
+
+## Purpose
+Criticism → typed findings → proposals → recorded decisions.
+
+## Required inputs
+A snapshot (`ev-NNNN`) or manuscript (`ms-NNNN`) id; the reviewer role file
+(`.claude/agents/methodology-reviewer.md` or `manuscript-reviewer.md`).
+
+## CLI operations
+```bash
+ro task prepare review-methodology <ev-id>     # or review-manuscript <ms-id>
+# write reviews/incoming/<kind>-<id>.yaml: findings: [{severity, category, text, rationale, affected_claims}]
+ro task complete <T-id>
+ro review import reviews/incoming/<file>.yaml --pass "methodology review pass 1" --reviewer "<name>" --kind agent
+ro claims review <ms-id> C001 --verdict supported --reviewer "<name>" --kind human --rationale "..."
+ro proposal create <proposal.yaml>    # motivating_findings, hypothesis, comparison, datasets_splits,
+                                      # metrics, estimated_resources {low/estimate/high}, expected_artifacts
+ro proposal decide P-001 --accept --by "<researcher>" --role researcher --rationale "..."
+```
+
+## Upstream workflow reference
+PaperOrchestra content-refinement reviewer rubric (`.claude/skills/content-refinement-agent/references/`)
+for manuscript critique; NanoResearch review command (reference-only) for multi-perspective review.
+
+## Expected artifacts
+`reviews/findings/F-*.yaml`, `reviews/proposals/P-*.yaml`, `reviews/decisions/D-*.yaml`.
+
+## Completion checks
+Findings validate; each proposal cites findings; acceptance creates `experiments/exp-NNN/definition.yaml`
+(not executed). A proposal changing protected protocol, scope or budget needs `--role researcher`.
+
+## Recovery
+Record disagreements between passes with `disagrees_with` instead of overwriting earlier findings.
+A separate review pass is not guaranteed independent reasoning; say so in the pass name or rationale.

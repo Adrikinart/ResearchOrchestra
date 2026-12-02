@@ -1,0 +1,73 @@
+{
+  "topic": "Adaptive dropout for small tabular classifiers (constructed fixture topic)",
+  "search_queries": [
+    "adaptive dropout tabular",
+    "dropout schedule small data"
+  ],
+  "papers": [
+    {
+      "paper_id": "fixture:0001",
+      "title": "Constructed fixture paper A (not a real publication)",
+      "authors": [
+        "Fixture Author"
+      ],
+      "year": 2025,
+      "abstract": "Placeholder abstract.",
+      "venue": "",
+      "citation_count": 0,
+      "url": "",
+      "bibtex": "",
+      "method_text": "",
+      "experiment_text": "",
+      "relevance_score": 0.5
+    }
+  ],
+  "survey_summary": "Constructed fixture summary; no literature was searched.",
+  "gaps": [
+    {
+      "gap_id": "GAP-001",
+      "description": "Dropout rates are rarely adapted per feature group.",
+      "supporting_refs": [
+        "fixture:0001"
+      ],
+      "severity": "medium",
+      "quantitative_evidence": "",
+      "future_work_mention": ""
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "statement": "A fixed dropout rate of 0.5 is optimal for small tabular data.",
+      "gap_refs": [
+        "GAP-001"
+      ],
+      "novelty_justification": "Baseline conjecture.",
+      "feasibility_notes": "",
+      "closest_existing_work": ""
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "statement": "Adaptive per-group dropout improves test accuracy over standard dropout on small tabular data.",
+      "gap_refs": [
+        "GAP-001"
+      ],
+      "novelty_justification": "Per-group adaptation is unexplored for tabular MLPs.",
+      "feasibility_notes": "CPU-sized",
+      "closest_existing_work": "Constructed fixture paper A"
+    }
+  ],
+  "selected_hypothesis": "HYP-002",
+  "rationale": "Most testable with small compute.",
+  "evidence": {
+    "extracted_metrics": [],
+    "extraction_notes": "",
+    "coverage_warnings": []
+  },
+  "reference_repos": [],
+  "must_cites": [],
+  "must_cite_matches": [],
+  "theme_clusters": [],
+  "key_challenges": [],
+  "future_directions": []
+}

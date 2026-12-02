@@ -1,0 +1,18 @@
+schema_version: '1.0'
+id: F-001
+review_pass: demo scripted finding (not a real review pass)
+reviewer: ro demo script
+reviewer_kind: agent
+manuscript_id: null
+snapshot_id: ev-0001
+severity: major
+category: generalization
+text: The comparison uses a single synthetic data draw and split; the direction of the effect may not
+  hold for other draws of the same generator.
+rationale: Seeds vary only initialization and minibatch order, so the across-seed SD does not capture
+  variability over datasets (see snapshot limitations).
+affected_claims: []
+disagrees_with: []
+status: open
+label: judgment
+created_at: '2026-12-02T10:27:15.851145Z'

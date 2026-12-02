@@ -1,0 +1,82 @@
+{
+  "main_results": [
+    {
+      "method_name": "Adaptive Dropout",
+      "dataset": "synthetic-tabular-fixture",
+      "is_proposed": true,
+      "metrics": [
+        {
+          "metric_name": "accuracy",
+          "value": 0.842,
+          "std": 0.011,
+          "num_runs": 3
+        },
+        {
+          "metric_name": "nll",
+          "value": 0.391,
+          "std": 0.02,
+          "num_runs": 3
+        }
+      ]
+    },
+    {
+      "method_name": "Standard Dropout",
+      "dataset": "synthetic-tabular-fixture",
+      "is_proposed": false,
+      "metrics": [
+        {
+          "metric_name": "accuracy",
+          "value": 0.821,
+          "std": 0.013,
+          "num_runs": 3
+        },
+        {
+          "metric_name": "nll",
+          "value": 0.42,
+          "std": null,
+          "num_runs": 3
+        }
+      ]
+    },
+    {
+      "method_name": "No Dropout",
+      "dataset": "synthetic-tabular-fixture",
+      "is_proposed": false,
+      "metrics": [
+        {
+          "metric_name": "accuracy",
+          "value": 0.797,
+          "std": 0.015,
+          "num_runs": 3
+        }
+      ]
+    }
+  ],
+  "ablation_results": [
+    {
+      "variant_name": "w/o schedule",
+      "metrics": [
+        {
+          "metric_name": "accuracy",
+          "value": 0.83,
+          "std": 0.012,
+          "num_runs": 3
+        }
+      ]
+    }
+  ],
+  "training_log": [
+    {
+      "epoch": 1,
+      "train_loss": 0.69,
+      "val_loss": 0.66,
+      "metrics": {}
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.52,
+      "val_loss": 0.55,
+      "metrics": {}
+    }
+  ]
+}

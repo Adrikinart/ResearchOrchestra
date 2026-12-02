@@ -1,0 +1,21 @@
+{
+  "code_plan": {
+    "files": [
+      "train.py",
+      "evaluate.py"
+    ]
+  },
+  "generated_files": [
+    "train.py",
+    "evaluate.py",
+    "run_train.slurm"
+  ],
+  "code_dir": "/home/fixture-user/.nanoresearch/workspace/research/py11fixture01/code",
+  "slurm_script": "/home/fixture-user/.nanoresearch/workspace/research/py11fixture01/code/run_train.slurm",
+  "train_command": "python train.py",
+  "entry_train_command": "python train.py",
+  "runner_script": "",
+  "runner_config": "",
+  "requirements_path": "/home/fixture-user/.nanoresearch/workspace/research/py11fixture01/code/requirements.txt",
+  "environment_file": "/home/fixture-user/.nanoresearch/workspace/research/py11fixture01/code/environment.yml"
+}

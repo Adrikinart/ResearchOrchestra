@@ -1,0 +1,66 @@
+{
+  "hypothesis": {
+    "id": "H1",
+    "title": "Gating helps",
+    "description": "A learned gate over feature groups improves accuracy."
+  },
+  "datasets": [
+    {
+      "name": "fixture-dataset",
+      "source": "constructed placeholder",
+      "size": "1K samples",
+      "splits": {
+        "train": 800,
+        "val": 100,
+        "test": 100
+      },
+      "preprocessing": [
+        "normalize"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "name": "Logistic Regression",
+      "reference": "classic baseline",
+      "description": "linear model",
+      "expected_performance": "~80% accuracy"
+    }
+  ],
+  "proposed_method": {
+    "name": "Gated Feature Mixer",
+    "description": "MLP with a learned gate over feature groups.",
+    "key_components": [
+      "gate",
+      "mixer"
+    ],
+    "novelty": "gating over feature groups"
+  },
+  "metrics": {
+    "primary": [
+      {
+        "name": "Accuracy",
+        "definition": "fraction of correct test predictions"
+      }
+    ],
+    "secondary": [
+      {
+        "name": "F1-macro",
+        "definition": "macro-averaged F1"
+      }
+    ]
+  },
+  "ablations": [
+    {
+      "name": "w/o gate",
+      "description": "remove the gate",
+      "expected_effect": "accuracy drop"
+    }
+  ],
+  "resources": {
+    "gpu_type": "none",
+    "gpu_count": 0,
+    "estimated_hours": 0.2,
+    "storage_gb": 1
+  }
+}

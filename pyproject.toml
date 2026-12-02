@@ -1,0 +1,73 @@
+[project]
+name = "researchorchestra"
+version = "0.1.0"
+description = "Local research orchestration connecting NanoResearch (planning/experiments/analysis) and PaperOrchestra (manuscripts) with provenance, evidence snapshots, and validated Claude Code handoffs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "ResearchOrchestra contributors" }]
+dependencies = [
+    "typer>=0.12,<1.0",
+    "pydantic>=2.6,<3.0",
+    "pyyaml>=6.0",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+# Needed only for the synthetic CPU demonstration and for rendering data figures.
+demo = [
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+]
+# Python deps of PaperOrchestra's deterministic helper scripts (upstream requirements.txt):
+# outline schema validation and fuzzy title matching used during the writing handoff.
+paperorchestra = [
+    "jsonschema>=4.0",
+    "python-Levenshtein>=0.21",
+]
+
+[project.scripts]
+researchorchestra = "researchorchestra.cli:main"
+ro = "researchorchestra.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+    "jsonschema>=4.0",
+    "python-Levenshtein>=0.21",
+]
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/researchorchestra"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "upstream: tests that execute pinned upstream scripts from local checkouts (no network)",
+    "adapter: adapter checks against constructed upstream-schema fixtures (no upstream scripts executed)",
+    "acceptance: end-to-end CPU demonstration acceptance test",
+]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["E501", "B008", "SIM108"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["researchorchestra", "conftest", "fixture_manuscript"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["SIM115"]
+"src/researchorchestra/resources/demo_study/*" = ["SIM115"]

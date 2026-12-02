@@ -1,0 +1,49 @@
+# Skeleton ExperimentDefinition for a scanpath-prediction comparison (EDIT before use).
+title: "Scanpath model with JEPA features vs pixel baseline (EDIT)"
+hypothesis_id: h-001
+protocol: {id: scanpath-protocol, version: "1", path: research/protocols/scanpath-protocol-v1.md}
+analysis_kind: confirmatory
+comparison:
+  kind: baseline_vs_variant
+  description: "JEPA visual features vs pixel features, identical decoder and training budget"
+  baseline: pixel
+  treatments: [jepa]
+conditions:
+  - {id: pixel, label: "Pixel features", role: baseline, description: "EDIT", config_overrides: {features: pixel}}
+  - {id: jepa, label: "JEPA features", role: treatment, description: "EDIT", config_overrides: {features: jepa}}
+dataset:
+  id: gaze-dataset-v1
+  manifest: data/manifests/gaze-dataset-v1.json
+  split_policy:
+    method: "subject-disjoint split from data/splits_v1.json"
+    seed: 0
+    protected_splits: [test]
+    selection_split: val
+    grouping_keys: [subject_id]          # no subject appears in two splits
+    frozen: true
+command:
+  argv: ["{python}", "src/ro_entry.py", "--config", "{config}"]
+  cwd: "."
+  output_contract: {metrics_file: metrics.json, required_files: [predicted_scanpaths.json]}
+config: configs/scanpath_base.yaml
+metrics:
+  - name: test_multimatch_shape     # only if computed with the cited reference MultiMatch implementation
+    label: "MultiMatch (shape)"
+    definition: "MultiMatch vector-shape similarity, reference implementation EDIT (version, citation)"
+    units: "similarity in [0, 1]"
+    direction: maximize
+    split: test
+    aggregation: "mean over subjects of per-subject means over trials"
+    unit_of_analysis: "subject"
+    primary: true
+  - name: test_dtw_approx            # an approximation gets its own name, never an established metric's name
+    label: "DTW distance (approximate, in-house)"
+    definition: "dynamic time warping distance between fixation sequences in pixels (in-house implementation)"
+    units: "pixels"
+    direction: minimize
+    split: test
+    aggregation: "mean over subjects of per-subject means over trials"
+    unit_of_analysis: "subject"
+seeds: [0, 1, 2]
+resources: {device: cpu, timeout_seconds: 300, max_attempts_per_run: 2}
+source_paths: [src]

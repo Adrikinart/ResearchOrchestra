@@ -1,0 +1,123 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "review_pass": {
+      "description": "e.g. 'methodology review pass 1' (a separate pass, not guaranteed independent reasoning)",
+      "title": "Review Pass",
+      "type": "string"
+    },
+    "reviewer": {
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "reviewer_kind": {
+      "enum": [
+        "human",
+        "agent"
+      ],
+      "title": "Reviewer Kind",
+      "type": "string"
+    },
+    "manuscript_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Manuscript Id"
+    },
+    "snapshot_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Snapshot Id"
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "major",
+        "minor"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "rationale": {
+      "title": "Rationale",
+      "type": "string"
+    },
+    "affected_claims": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Affected Claims",
+      "type": "array"
+    },
+    "disagrees_with": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Disagrees With",
+      "type": "array"
+    },
+    "status": {
+      "default": "open",
+      "enum": [
+        "open",
+        "addressed",
+        "declined"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "label": {
+      "const": "judgment",
+      "default": "judgment",
+      "title": "Label",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "review_pass",
+    "reviewer",
+    "reviewer_kind",
+    "severity",
+    "category",
+    "text",
+    "rationale",
+    "created_at"
+  ],
+  "title": "ReviewFinding",
+  "type": "object"
+}

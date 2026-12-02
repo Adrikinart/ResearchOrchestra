@@ -1,0 +1,15 @@
+schema_version: '1.0'
+id: h-001
+question_id: q-001
+statement: With 40 training examples and 30 correlated features, adding L2 weight decay (lambda = 0.05)
+  lowers mean test MSE relative to no weight decay.
+rationale: Weight decay shrinks high-variance directions of the fit.
+predictions:
+- mean test MSE (ridge) < mean test MSE (baseline) across seeds
+analysis_kind: confirmatory
+status: active
+label: hypothesis
+origin:
+  kind: demo
+upstream_metadata: null
+created_at: '2026-12-02T10:27:07.740480Z'

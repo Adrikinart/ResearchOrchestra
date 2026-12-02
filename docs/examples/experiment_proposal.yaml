@@ -1,0 +1,35 @@
+schema_version: '1.0'
+id: P-001
+title: Repeat the weight-decay comparison over independent synthetic data draws
+motivating_findings:
+- F-001
+affected_claims: []
+hypothesis: The sign of the test-MSE difference between weight decay 0.05 and no weight decay is the same
+  across independent draws of the synthetic generator.
+comparison: baseline (weight decay 0.0) versus ridge (weight decay 0.05), per data draw
+datasets_splits: five new draws of src/make_dataset.py with generator seeds to be fixed before running;
+  same split sizes; test split protected
+metrics:
+- test_mse
+- test_mae
+- val_mse
+estimated_resources:
+  cpu_seconds:
+    estimate: 15.0
+    low: 8.0
+    high: 60.0
+    unit: CPU seconds
+resource_uncertainty_note: Estimate scaled from the six recorded demo runs (sub-second each); process
+  start-up dominates, so the range is wide.
+expected_artifacts:
+- dataset manifests for each draw
+- 30 run attempts
+- evidence snapshot with per-draw tables
+changes_protected_protocol: false
+changes_scope: true
+exceeds_budget: false
+draft_definition: null
+status: proposed
+decision_id: null
+resulting_experiment_id: null
+created_at: '2026-12-02T10:27:15.879000Z'
