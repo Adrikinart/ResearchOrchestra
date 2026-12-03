@@ -265,5 +265,7 @@ Last updated: 2026-12-02 (V1 complete: live end-to-end run reached release_ready
 V1 is complete. Optional, in `~/studies/tempscale-digits`:
 1. Close the loop: `ro task prepare review-manuscript ms-0001` → `/research-review ms-0001` → `ro proposal
    create` (e.g. the deferred training-split ablation) → `ro proposal decide` (researcher).
-2. Post-V1 improvements: a paired-difference table in snapshots; a claim review sheet with batch review;
-   PaperBanana diagrams with a paid-tier key.
+2. Post-V1 to-do (tracked in the README Roadmap): the iterative researcher-in-the-loop ideation `ro idea`
+   (rounds with papers + datasets, verified references, questions for the researcher, versioned idea, accept
+   → q-001 + `research/literature/`); a paired-difference table in snapshots; a claim review sheet with batch
+   review; PaperBanana diagrams with a paid-tier key.

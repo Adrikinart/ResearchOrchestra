@@ -319,10 +319,35 @@ captured output by `scripts/make_terminal_shots.py`.
 ## 🗺️ Roadmap
 
 None of these is implemented yet; they are listed so that nobody mistakes them for features.
-- SLURM/cluster execution backend (`execution.cluster` is reserved).
-- Optional MLflow/W&B, Hydra/Lightning, DVC and Optuna bridges.
-- A validated import of real, non-constructed NanoResearch workspaces.
-- Headless (non-interactive) agent execution of task packets.
+
+**Next (to do)**
+- [ ] **Iterative, researcher-in-the-loop ideation (`ro idea`).** NanoResearch iterates only on its
+      own (search-coverage rounds; a one-time `evo` profile). It never asks the researcher anything.
+      Planned loop:
+      - `ro idea new` writes `research/ideas/idea-v1.md` and a `context.md` with the fields of
+        NanoResearch's `evo` profile: direction, method and risk preferences, GPU/time budget, venue.
+      - `ro idea review` prepares a round. Each round follows NanoResearch's pinned ideation search
+        procedure, capped per round. It covers papers **and datasets** (licence, size, fit), and returns a
+        sharpened idea, challenges, and **questions for the researcher**.
+      - `ro idea check` verifies every paper and dataset link (Semantic Scholar, doi.org, arXiv) and
+        flags anything unverifiable.
+      - The researcher answers the questions. Claude drafts the next version from those answers, and
+        the researcher approves it. Each round sees the full history and states which challenges are
+        resolved.
+      - `ro idea accept` records the final idea as `q-001`, linked to every version. It fills
+        `research/literature/` with the verified references and passes them to NanoResearch ideation.
+- [ ] A paired-difference table in snapshots: per-seed treatment − baseline, and the mean and SD of
+      the differences.
+- [ ] A claim review sheet with batch sign-off (`ro claims review --from-file`).
+
+**Later**
+- [ ] SLURM/cluster execution backend (`execution.cluster` is reserved). Today, run `ro run` inside
+      an `srun` allocation.
+- [ ] Optional MLflow/W&B, Hydra/Lightning, DVC and Optuna bridges.
+- [ ] A validated import of workspaces written by NanoResearch's **Python CLI**. The Claude Code
+      command format was imported live.
+- [ ] Headless (non-interactive) agent execution of task packets.
+- [ ] PaperBanana method diagrams, tested end to end (needs a paid-tier provider key).
 
 <a id="limitations"></a>
 
