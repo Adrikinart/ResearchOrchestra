@@ -284,6 +284,23 @@ Found while turning the Attention3DGS study's findings into ICCV 2027 proposals.
   ExperimentDefinition schemas were regenerated. Docs: `docs/resume-and-corrections.md` and the research-plan and research-review
   skill templates.
 
+## Study-feedback round 3 (2026-12-08): the number check of analyses and manuscripts
+Found while analysing the study's interim snapshot ev-0010. Tested in `tests/test_study_feedback.py`.
+- **Record ids, references and years were read as quantities.** The check rejected `exp-012` (as 12),
+  `T-0034`, `§4.1`, `Fig. 15` and `Lavoué 2018`. Earlier analyses avoided them by rewording (ids up to 010
+  passed only because 10 counts as trivial).
+  - `extract_numbers` now marks each number with a `kind`. `identifier` covers an integer after letters and a
+    hyphen. `reference` covers a number after §, `\S`, Fig., Figure, Table, Sec., Section, Eq., Appendix or
+    Algorithm. `year` covers a four-digit integer from 1900 to 2100 after a word of three or more characters
+    that starts with a capital, or after "et al.". All three are trivial.
+  - Quantities stay checked. That includes decimals, negatives, percents, and four-digit values with no name
+    before them ("over 2018 Gaussians", "N 2018").
+- **A percent sign hid the rest of a Markdown line.** The analysis check used the LaTeX reading, where `%`
+  starts a comment, so every number after "95%" on a line of `analysis.md` went unchecked.
+  - `extract_numbers(..., latex=False)` reads Markdown, and the `research.analyze` validator uses it.
+  - Manuscripts keep the LaTeX reading.
+- **Verification:** 104/104 tests pass.
+
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
 | --- | --- |

@@ -41,6 +41,14 @@ ANNOTATION = re.compile(r"%\s*ro-claim:\s*(C\d{3,}(?:\s*,\s*C\d{3,})*)")
 NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?:\s*\\?%)?")
 STRIP_CMDS = re.compile(r"\\(?:cite[a-z]*|ref|cref|Cref|eqref|label|includegraphics|url|href|input|bibliography"
                         r"|bibliographystyle|usepackage|documentclass)(?:\[[^\]]*\])?\{[^}]*\}")
+# Digits that are not quantities. Each pattern is matched against the text just before a number.
+# - identifier: a study record id such as exp-012, h-011, F-054, ev-0010, T-0034, ms-0002 (letters, hyphen, digits);
+# - reference: a section, figure, table, equation or appendix number (§4.1, \S 4.1, Fig. 15, Table 2, Eq.~3);
+# - year: a four-digit year after a name or "et al." (Lavoue 2018, Wang et al. 2018, ICCV 2027, Smith et al. (2020)).
+_ID_BEFORE = re.compile(r"[A-Za-z]-$")
+_REF_BEFORE = re.compile(r"(?:§|\\S|\b(?:Figs?\.|Figures?|Tables?|Tabs?\.|Sec\.|Sections?|Eqs?\.|Equations?"
+                         r"|Appendix|Alg\.|Algorithm))[\s~]*$")
+_YEAR_BEFORE = re.compile(r"(?:\bet al\.,?|\b[A-Z][^\s,;:()]{2,},?)[\s~]+\(?$")
 
 
 def registry_path(study: Study, ms_id: str) -> Path:
@@ -89,11 +97,15 @@ def _macros(study: Study, ms_id: str) -> dict[str, str]:
     return out
 
 
-def extract_numbers(text: str, macros: dict[str, str] | None = None) -> list[dict]:
+def extract_numbers(text: str, macros: dict[str, str] | None = None, latex: bool = True) -> list[dict]:
+    """Numbers in one line of text, each marked trivial or not. latex=False reads Markdown: '%' is a percent sign,
+    not the start of a comment, so numbers after it on the line are still checked."""
     if macros:
         text = re.sub(r"\\(ro[A-Za-z]+)\b", lambda m: macros.get(m.group(1), m.group(0)), text)
     # strip the comment part of a LaTeX line (unescaped %) before parsing numbers
-    text = re.split(r"(?<!\\)%", text, maxsplit=1)[0]
+    if latex:
+        text = re.split(r"(?<!\\)%", text, maxsplit=1)[0]
+    text = re.sub(r"\\S(?![a-zA-Z])", "§", text)  # LaTeX section sign, before command names are dropped
     text = STRIP_CMDS.sub(" ", text)
     text = re.sub(r"\\[a-zA-Z]+\*?", " ", text)  # remaining command names (numbers in args are kept)
     out = []
@@ -106,8 +118,18 @@ def extract_numbers(text: str, macros: dict[str, str] | None = None) -> list[dic
         except ValueError:
             continue
         decimals = len(num.split(".")[1]) if "." in num else 0
-        trivial = decimals == 0 and not pct and abs(val) <= 10
-        out.append({"raw": raw, "value": val, "decimals": decimals, "percent": pct, "trivial": trivial})
+        before = text[max(0, m.start() - 40):m.start()]
+        kind = "number"
+        if _ID_BEFORE.search(before) and decimals == 0 and not pct:
+            kind = "identifier"
+        elif _REF_BEFORE.search(before) and not pct:
+            kind = "reference"
+        elif (decimals == 0 and not pct and len(num.lstrip("-")) == 4 and 1900 <= val <= 2100
+              and _YEAR_BEFORE.search(before)):
+            kind = "year"
+        trivial = kind != "number" or (decimals == 0 and not pct and abs(val) <= 10)
+        out.append({"raw": raw, "value": val, "decimals": decimals, "percent": pct, "trivial": trivial,
+                    "kind": kind})
     return out
 
 

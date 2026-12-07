@@ -326,3 +326,27 @@ def test_experiments_can_be_retired_out_of_next_actions(study, tmp_path):
         execute_experiment(study, b, rerun=True)
     snap_current = project_status(study)["snapshots"][0]["current"]
     assert snap_current  # retiring b did not touch a's snapshot
+
+
+def test_number_check_skips_ids_references_and_years_but_not_quantities():
+    from researchorchestra.claims import extract_numbers
+
+    def kinds(text):
+        return [(n["raw"], n["kind"], n["trivial"]) for n in extract_numbers(text)]
+
+    # study record ids are not quantities (exp-012 used to fail an analysis as the number 12)
+    assert kinds("exp-012, h-011, F-054, ev-0010 and T-0034") == [
+        ("012", "identifier", True), ("011", "identifier", True), ("054", "identifier", True),
+        ("0010", "identifier", True), ("0034", "identifier", True)]
+    # section, figure and table references, in Markdown and in LaTeX
+    assert [k for _, k, _ in kinds(r"protocol §4.1, \S 3.3, Fig. 15, Table~12")] == ["reference"] * 4
+    # a year after a name or "et al."
+    assert [k for _, k, _ in kinds("Lavoue 2018, Wang et al. 2018, ICCV~2027, Smith et al. (2020)")] == ["year"] * 4
+    # quantities stay checked: decimals, negatives, percents, counts and four-digit values without a name before them
+    # (Markdown: a percent sign does not start a comment, so the numbers after it are still checked)
+    assert [(n["raw"], n["kind"], n["trivial"]) for n in extract_numbers(
+        "CC 0.3313, mean -0.1526, 95% CI, over 2018 Gaussians, N 2018, CC 0.76-0.90", latex=False)] == [
+        ("0.3313", "number", False), ("-0.1526", "number", False), ("95%", "number", False),
+        ("2018", "number", False), ("2018", "number", False), ("0.76", "number", False), ("0.90", "number", False)]
+    # LaTeX: the comment after an unescaped % is still dropped
+    assert [n["raw"] for n in extract_numbers(r"CC 0.3313 % was 0.2999")] == ["0.3313"]

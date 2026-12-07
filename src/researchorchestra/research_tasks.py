@@ -208,7 +208,7 @@ def _v_analyze(study: Study, task) -> dict:
     problems = []
     if p.exists():
         for i, line in enumerate(p.read_text().splitlines(), start=1):
-            for n in extract_numbers(line):
+            for n in extract_numbers(line, latex=False):
                 if not n["trivial"] and not any(number_matches(n, v) for v in values):
                     problems.append(f"analysis.md line {i}: number {n['raw']} is not a recorded snapshot value")
     return {"problems": problems}
