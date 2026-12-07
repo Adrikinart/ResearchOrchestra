@@ -488,6 +488,15 @@
       "title": "Status",
       "type": "string"
     },
+    "status_history": {
+      "description": "Recorded status changes (defined <-> retired), oldest first; set only through ro experiment set-status. Not part of any run fingerprint",
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Status History",
+      "type": "array"
+    },
     "origin": {
       "additionalProperties": true,
       "title": "Origin",

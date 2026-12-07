@@ -266,6 +266,10 @@ class ExperimentDefinition(Record):
     resources: ResourceLimits = Field(default_factory=ResourceLimits)
     source_paths: list[str] = Field(default_factory=lambda: ["src"])
     status: Literal["defined", "needs_definition", "retired"] = "defined"
+    status_history: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Recorded status changes (defined <-> retired), oldest first; set only through ro experiment "
+                    "set-status. Not part of any run fingerprint")
     origin: dict[str, Any] = Field(default_factory=lambda: {"kind": "manual"})
     upstream_link: dict[str, Any] | None = Field(
         default=None, description="Link to an upstream workspace whose execution status must be respected")

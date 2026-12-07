@@ -155,12 +155,22 @@ _STATUS_TARGETS: dict[str, tuple[type, str, str]] = {
     "question": (ResearchQuestion, "research", "questions"),
     "hypothesis": (Hypothesis, "research", "hypotheses"),
     "finding": (ReviewFinding, "reviews", "findings"),
+    "experiment": (ExperimentDefinition, "experiments", ""),
 }
 
 
 def allowed_statuses(kind: str) -> tuple[str, ...]:
+    if kind == "experiment":  # needs_definition is set by ro, never by hand
+        return ("defined", "retired")
     model = _STATUS_TARGETS[kind][0]
     return get_args(model.model_fields["status"].annotation)
+
+
+def _record_path(study: Study, kind: str, rid: str) -> Path:
+    if kind == "experiment":
+        return study.definition_path(rid)
+    _, key, sub = _STATUS_TARGETS[kind]
+    return study.p(key) / sub / f"{rid}.yaml"
 
 
 def set_record_status(study: Study, kind: str, changes: list[dict], by: str, by_kind: str) -> list[dict]:
@@ -179,7 +189,7 @@ def set_record_status(study: Study, kind: str, changes: list[dict], by: str, by_
         raise ROError("--by is required (who records the change)")
     if not changes:
         raise ROError("no change given")
-    model, key, sub = _STATUS_TARGETS[kind]
+    model = _STATUS_TARGETS[kind][0]
     allowed = allowed_statuses(kind)
     loaded = []
     for ch in changes:
@@ -188,10 +198,19 @@ def set_record_status(study: Study, kind: str, changes: list[dict], by: str, by_
             raise ROError(f"{rid}: status {status!r} is not one of {list(allowed)}")
         if not rationale:
             raise ROError(f"{rid}: a rationale is required")
-        path = study.p(key) / sub / f"{rid}.yaml"
+        path = _record_path(study, kind, rid)
         if not path.is_file():
             raise ROError(f"{kind} {rid} not found ({study.rel(path)})")
-        loaded.append((path, load_model(model, path), status, rationale))
+        rec = load_model(model, path)
+        if kind == "experiment" and status == "retired":
+            from researchorchestra.evidence import snapshot_freshness
+
+            snaps = study.snapshots()
+            holding = [sn.id for sn in snaps if any(e.id == rid for e in sn.experiments)
+                       and snapshot_freshness(study, sn, snaps)["current"]]
+            if holding:
+                raise ROError(f"{rid} is in current snapshot(s) {holding}; retire it once they are superseded")
+        loaded.append((path, rec, status, rationale))
     out = []
     with study.state.transaction(f"ro {kind} status", f"{kind} status: " + ", ".join(
             f"{rec.id}->{status}" for _, rec, status, _ in loaded)) as st:

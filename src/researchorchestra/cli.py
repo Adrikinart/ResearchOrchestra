@@ -326,6 +326,21 @@ def experiment_add(file: Path = typer.Argument(..., exists=True), as_json: bool 
           f"recorded {defn.id}" + "".join(f"\n  warning: {w}" for w in warnings))
 
 
+@exp_app.command("set-status")
+def experiment_set_status(exp_id: str = typer.Argument(...),
+                          status: str = typer.Option(..., "--status", help="retired | defined"),
+                          by: str = typer.Option(..., "--by"),
+                          kind: str = typer.Option(..., "--kind", help="human | agent"),
+                          rationale: str = typer.Option(..., "--rationale"), as_json: bool = JsonOpt) -> None:
+    """Retire an experiment that no longer feeds any evidence (or bring it back). Runs and records are kept;
+    a retired experiment cannot run and drops out of the next actions."""
+    from researchorchestra.research import set_record_status
+
+    rows = set_record_status(_study(), "experiment", [{"id": exp_id, "status": status, "rationale": rationale}],
+                             by, kind)
+    _emit(rows, as_json, _status_lines(rows))
+
+
 @exp_app.command("validate")
 def experiment_validate(exp_id: str = typer.Argument(...), as_json: bool = JsonOpt) -> None:
     """Validate a stored definition and run execution preflight (protocol, dataset hashes, budget, secrets)."""

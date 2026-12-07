@@ -275,8 +275,13 @@ Found while turning the Attention3DGS study's findings into ICCV 2027 proposals.
 - **Decisions entered by an agent on the researcher's instruction** were marked only in the rationale.
   - New: `--recorded-by` / `--recorded-by-kind` on `ro proposal decide`, `ro decide budget` and
     `ro decide protocol` (`Decision.recorded_by`, `recorded_by_kind`). `decided_by` stays the decider.
-- **Verification:** 102/102 tests pass, and ruff is clean. The Decision, ExperimentProposal and ReviewFinding
-  schemas were regenerated. Docs: `docs/resume-and-corrections.md` and the research-plan and research-review
+- **Superseded experiments stayed in the next actions.**
+  - The study's exp-001, exp-004 and exp-005 were asked to be frozen forever.
+  - New: `ro experiment set-status <exp> --status retired|defined` (`ExperimentDefinition.status_history`).
+    A retired experiment keeps its runs and records, cannot run, and leaves the next actions.
+  - An experiment in a current snapshot cannot be retired.
+- **Verification:** 103/103 tests pass, and ruff is clean. The Decision, ExperimentProposal, ReviewFinding and
+  ExperimentDefinition schemas were regenerated. Docs: `docs/resume-and-corrections.md` and the research-plan and research-review
   skill templates.
 
 ## Validation commands and outcomes (final run, 2026-12-02)

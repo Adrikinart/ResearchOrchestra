@@ -304,3 +304,25 @@ def test_a_stub_refuses_a_definition_from_another_proposal(study, tmp_path):
 
     with pytest.raises(ROError, match="stub of"):
         add_experiment(study, p)
+
+
+def test_experiments_can_be_retired_out_of_next_actions(study, tmp_path):
+    a = setup_toy(study, toy_definition(seeds=[0]))
+    execute_experiment(study, a)
+    freeze(study, [a])
+    b = setup_toy(study, toy_definition(seeds=[0]))
+    execute_experiment(study, b)
+    assert any(f"freeze {b}" in x for x in project_status(study)["next_actions"])
+    with pytest.raises(ROError, match="current snapshot"):  # a is held by the active snapshot
+        set_record_status(study, "experiment", [{"id": a, "status": "retired", "rationale": "r"}], "x", "human")
+    with pytest.raises(ROError):
+        set_record_status(study, "experiment", [{"id": b, "status": "needs_definition", "rationale": "r"}], "x",
+                          "human")
+    rows = set_record_status(study, "experiment", [{"id": b, "status": "retired", "rationale": "superseded"}],
+                             "Researcher", "human")
+    assert rows[0]["to"] == "retired" and study.definition(b).status_history[0]["from"] == "defined"
+    assert not any(b in x for x in project_status(study)["next_actions"])
+    with pytest.raises(ROError):
+        execute_experiment(study, b, rerun=True)
+    snap_current = project_status(study)["snapshots"][0]["current"]
+    assert snap_current  # retiring b did not touch a's snapshot

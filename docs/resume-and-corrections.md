@@ -75,6 +75,10 @@ earlier status stays visible.
 - `ro hypothesis set-status h-001 --status draft|active|retired`. A status never says that a
   hypothesis is supported; that is argued in the analysis.
 - `ro status` counts each record type by status.
+- `ro experiment set-status exp-001 --status retired|defined --by ... --kind ... --rationale ...`
+  retires an experiment that no longer feeds any evidence: its runs and records stay, it cannot run, and it
+  drops out of the next actions. An experiment in a current snapshot cannot be retired. Status is not part
+  of any run fingerprint, so retiring never makes a snapshot stale.
 
 ## Proposals, stubs, links and decisions
 - `ro proposal amend P-011 changes.yaml --by ... --kind human|agent --reason "..."` changes fields of an

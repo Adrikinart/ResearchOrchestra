@@ -142,6 +142,8 @@ def next_actions(study: Study, s: dict) -> list[str]:
             snapped |= set(sn["experiments"])
     derived = {(d.origin or {}).get("derived_from") for d in study.definitions()}
     for e in s["experiments"]:
+        if e["status"] == "retired":
+            continue  # recorded as retired (ro experiment set-status); nothing to run or freeze
         runs = e["runs"]
         todo = {k: v for k, v in runs.items() if k in ("pending", "stale", "failed")}
         if e.get("origin") == "nanoresearch_import" and e["id"] in derived:
