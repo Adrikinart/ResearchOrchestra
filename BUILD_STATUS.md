@@ -250,6 +250,35 @@ These gaps came out of that work, and each now has a test in `tests/test_study_f
 - **Verification**: 97/97 tests pass, and ruff is clean. The JSON schemas of Hypothesis,
   ResearchQuestion and ReviewFinding were regenerated.
 
+## Study-feedback round 2 (2026-12-07, evening): the remaining record gaps
+Found while turning the Attention3DGS study's findings into ICCV 2027 proposals. Each now has a test in
+`tests/test_study_feedback.py`.
+- **No command amended an undecided proposal.** The study edited P-011's file in place twice.
+  - New: `ro proposal amend <P-id> <file> --by --kind --reason`.
+  - The file holds only the fields to change. Each amendment keeps the earlier values of what it changed
+    (`ExperimentProposal.amendments`, new optional field).
+  - Locked fields, unknown fields, unknown findings and decided proposals are refused.
+- **Accepted stubs were invisible.**
+  - An accepted proposal without a draft definition leaves `PROPOSAL_ACCEPTED.yaml`, which `ro status`
+    did not list.
+  - Now each stub without a definition is a next action (`definition_stubs` in the JSON status).
+  - `ro experiment add` with `id: exp-NNN` fills the stub and sets `origin` to the proposal and decision.
+    A definition whose origin names another proposal is refused.
+- **Findings imported without `--manuscript`** (the study's F-063 to F-073) could not be linked
+  afterwards.
+  - New: `ro review link <F-ids> --manuscript/--snapshot --by --kind --rationale`.
+  - All or nothing; changes are kept in `ReviewFinding.link_history` (new optional field).
+- **Duplicate decisions** (the study's D-014 repeats D-013).
+  - Re-entering a decision identical to the latest on the same subject is a no-op. Identical means the same
+    outcome, decider, role, rationale, flags and accepted fingerprint.
+  - Budget and protocol decisions now record the accepted digest (`Decision.fingerprint`).
+- **Decisions entered by an agent on the researcher's instruction** were marked only in the rationale.
+  - New: `--recorded-by` / `--recorded-by-kind` on `ro proposal decide`, `ro decide budget` and
+    `ro decide protocol` (`Decision.recorded_by`, `recorded_by_kind`). `decided_by` stays the decider.
+- **Verification:** 102/102 tests pass, and ruff is clean. The Decision, ExperimentProposal and ReviewFinding
+  schemas were regenerated. Docs: `docs/resume-and-corrections.md` and the research-plan and research-review
+  skill templates.
+
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
 | --- | --- |

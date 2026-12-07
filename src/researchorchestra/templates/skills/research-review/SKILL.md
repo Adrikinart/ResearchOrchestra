@@ -23,6 +23,9 @@ ro claims review <ms-id> C001 --verdict supported --reviewer "<name>" --kind hum
 ro proposal create <proposal.yaml>    # motivating_findings, hypothesis, comparison, datasets_splits,
                                       # metrics, estimated_resources {low/estimate/high}, expected_artifacts
 ro proposal decide P-001 --accept --by "<researcher>" --role researcher --rationale "..."
+ro proposal amend P-001 changes.yaml --by "<name>" --kind agent --reason "..."   # undecided only; history kept
+ro review link F-001 F-002 --manuscript ms-0001 --by "<name>" --kind agent --rationale "..."
+# an agent entering a researcher's explicit decision adds: --recorded-by "<agent>" --recorded-by-kind agent
 ro review resolve F-001 F-002 --status addressed|declined|open --by "<name>" --kind agent|human --rationale "..."
 ro review resolve --from-file reviews/incoming/resolutions.yaml --by "<name>" --kind agent   # [{id, status, rationale}]
 ```

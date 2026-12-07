@@ -114,6 +114,12 @@ class Decision(Record):
     changes_protected_protocol: bool = False
     changes_scope: bool = False
     changes_budget: bool = False
+    fingerprint: str | None = Field(
+        default=None, description="Digest of what was accepted (budget or protocol), when the decision covers one")
+    recorded_by: str | None = Field(
+        default=None, description="Who entered the decision when that is not the decider, e.g. an agent acting on "
+                                  "the researcher's explicit instruction")
+    recorded_by_kind: Literal["human", "agent"] | None = None
 
 
 class SemanticReview(Strict):
@@ -535,6 +541,10 @@ class ReviewFinding(Record):
     status_history: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Recorded status changes, oldest first (at, from, to, by, kind, rationale); set only through ro")
+    link_history: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Recorded changes of manuscript_id/snapshot_id, oldest first (at, field, from, to, by, kind, "
+                    "rationale); set only through ro review link")
     label: Literal["judgment"] = "judgment"
     created_at: str
 
@@ -572,6 +582,10 @@ class ExperimentProposal(Record):
     status: Literal["proposed", "accepted", "rejected", "deferred"] = "proposed"
     decision_id: str | None = None
     resulting_experiment_id: str | None = None
+    amendments: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Amendments made before the decision, oldest first (at, by, kind, reason, previous: the earlier "
+                    "value of every changed field); set only through ro proposal amend")
     created_at: str
 
 

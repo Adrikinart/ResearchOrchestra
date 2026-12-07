@@ -58,6 +58,48 @@
       "default": false,
       "title": "Changes Budget",
       "type": "boolean"
+    },
+    "fingerprint": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Digest of what was accepted (budget or protocol), when the decision covers one",
+      "title": "Fingerprint"
+    },
+    "recorded_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Who entered the decision when that is not the decider, e.g. an agent acting on the researcher's explicit instruction",
+      "title": "Recorded By"
+    },
+    "recorded_by_kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "human",
+            "agent"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Recorded By Kind"
     }
   },
   "required": [

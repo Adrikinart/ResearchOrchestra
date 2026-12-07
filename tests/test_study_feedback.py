@@ -203,3 +203,104 @@ def test_export_stops_clearly_when_a_venue_file_is_missing(po_study):
     assert not list(s.p("manuscript").glob("ms-*"))
     chk = next(c for c in doctor(s)["checks"] if c["check"].startswith("venue files present"))
     assert chk["warning"] and "missing.tex" in chk["detail"]
+
+
+# ---------------------------------------------------------------- second round (2026-12-07, evening)
+
+
+def test_undecided_proposals_can_be_amended_with_history(study, tmp_path):
+    _findings(study, tmp_path, 2)
+    prop = create_proposal(study, _proposal(tmp_path, "first"))
+    ch = tmp_path / "amend.yaml"
+    ch.write_text(dump_yaml({"comparison": "a vs b vs c", "motivating_findings": ["F-001", "F-002"]}))
+    from researchorchestra.review import amend_proposal
+
+    rep = amend_proposal(study, prop.id, ch, "an agent", "agent", "researcher asked for a third arm")
+    assert rep["changed"] == ["comparison", "motivating_findings"] and rep["amendment"] == 1
+    p = study.proposals()[0]
+    assert p.comparison == "a vs b vs c" and p.amendments[0]["previous"]["comparison"] == "a vs b"
+    assert amend_proposal(study, prop.id, ch, "an agent", "agent", "again")["unchanged"]
+    for bad in ({"status": "accepted"}, {"motivating_findings": ["F-404"]}, {"nonsense": 1}, {"metrics": []}):
+        ch.write_text(dump_yaml(bad))
+        with pytest.raises(ROError):
+            amend_proposal(study, prop.id, ch, "an agent", "agent", "bad")
+    assert study.proposals()[0].amendments.__len__() == 1
+    decide_proposal(study, prop.id, "rejected", "Researcher", "researcher", "no")
+    ch.write_text(dump_yaml({"comparison": "late"}))
+    with pytest.raises(ROError, match="already decided"):
+        amend_proposal(study, prop.id, ch, "an agent", "agent", "too late")
+
+
+def test_findings_can_be_linked_to_a_manuscript_all_or_nothing(study, tmp_path):
+    _findings(study, tmp_path, 2)
+    atomic_write_json(study.p("manuscript") / "ms-0001" / "ro" / "export_manifest.json",
+                      {"manuscript_id": "ms-0001", "snapshot_id": "ev-0001", "paperorchestra": {"commit": "x"}})
+    from researchorchestra.review import link_findings
+
+    with pytest.raises(ROError):
+        link_findings(study, ["F-001", "F-404"], "ms-0001", None, "an agent", "agent", "imported without --manuscript")
+    assert study.findings()[0].manuscript_id is None
+    with pytest.raises(ROError, match="unknown manuscript"):
+        link_findings(study, ["F-001"], "ms-0009", None, "an agent", "agent", "r")
+    rows = link_findings(study, ["F-001", "F-002"], "ms-0001", None, "an agent", "agent", "review pass named ms-0001")
+    assert all(r["changed"] == ["manuscript_id"] for r in rows)
+    f1 = study.findings()[0]
+    assert f1.manuscript_id == "ms-0001" and f1.link_history[0]["from"] is None
+    assert link_findings(study, ["F-001"], "ms-0001", None, "an agent", "agent", "again")[0]["changed"] == []
+
+
+def test_identical_decisions_are_not_duplicated_and_recorded_by_is_kept(study, tmp_path):
+    exp = setup_toy(study, toy_definition(seeds=[0]))
+    from researchorchestra.governance import accept_protocol
+
+    defn = study.definition(exp)
+    with study.state.transaction("test", "protocol twice") as st:
+        d1 = accept_protocol(study, st, defn, "Researcher", "clarified text")
+        d2 = accept_protocol(study, st, defn, "Researcher", "clarified text")
+        d3 = accept_protocol(study, st, defn, "Researcher", "clarified text again", recorded_by="an agent",
+                             recorded_by_kind="agent")
+    assert d1.id == d2.id and d3.id != d1.id and d1.fingerprint
+    assert d3.recorded_by == "an agent" and d3.recorded_by_kind == "agent"
+    _findings(study, tmp_path, 1)
+    prop = create_proposal(study, _proposal(tmp_path, "p"))
+    rep = decide_proposal(study, prop.id, "rejected", "Researcher", "researcher", "not now",
+                          recorded_by="an agent", recorded_by_kind="agent")
+    from researchorchestra.schemas.records import Decision
+    from researchorchestra.util import read_structured
+
+    dec = Decision.model_validate(read_structured(study.p("reviews") / "decisions" / f"{rep['decision']}.yaml"))
+    assert dec.recorded_by == "an agent" and dec.decided_by == "Researcher"
+
+
+def test_accepted_stubs_are_next_actions_and_experiment_add_fills_them(study, tmp_path):
+    setup_toy(study, toy_definition(seeds=[0]))  # exp-001
+    _findings(study, tmp_path, 1)
+    prop = create_proposal(study, _proposal(tmp_path, "p"))
+    rep = decide_proposal(study, prop.id, "accepted", "Researcher", "researcher", "go")
+    stub = rep["experiment"]
+    acts = project_status(study)["next_actions"]
+    assert any(f"complete the definition of {stub}" in a and prop.id in a for a in acts)
+    from researchorchestra.research import add_experiment
+
+    body = toy_definition(seeds=[0])
+    body["id"] = stub
+    p = tmp_path / "def.yaml"
+    p.write_text(dump_yaml(body))
+    defn, _ = add_experiment(study, p)
+    assert defn.id == stub and defn.origin == {"kind": "proposal", "proposal": prop.id, "decision": rep["decision"]}
+    assert not any(f"complete the definition of {stub}" in a for a in project_status(study)["next_actions"])
+
+
+def test_a_stub_refuses_a_definition_from_another_proposal(study, tmp_path):
+    setup_toy(study, toy_definition(seeds=[0]))
+    _findings(study, tmp_path, 1)
+    prop = create_proposal(study, _proposal(tmp_path, "p"))
+    stub = decide_proposal(study, prop.id, "accepted", "Researcher", "researcher", "go")["experiment"]
+    body = toy_definition(seeds=[0])
+    body.update(id=stub, origin={"kind": "proposal", "proposal": "P-999"})
+    p = tmp_path / "def.yaml"
+    p.write_text(dump_yaml(body))
+    from researchorchestra.research import add_experiment
+
+    with pytest.raises(ROError, match="stub of"):
+        add_experiment(study, p)

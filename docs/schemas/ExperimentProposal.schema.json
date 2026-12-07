@@ -163,6 +163,15 @@
       "default": null,
       "title": "Resulting Experiment Id"
     },
+    "amendments": {
+      "description": "Amendments made before the decision, oldest first (at, by, kind, reason, previous: the earlier value of every changed field); set only through ro proposal amend",
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Amendments",
+      "type": "array"
+    },
     "created_at": {
       "title": "Created At",
       "type": "string"

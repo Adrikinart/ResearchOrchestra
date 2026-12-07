@@ -91,6 +91,15 @@ def project_status(study: Study) -> dict[str, Any]:
         "manuscripts": ms_info, "tasks": tasks, "proposals": props, "records": records, "integrations": install,
         "uncommitted_journal_entries": len(study.state.uncommitted_journal_entries()),
     }
+    from researchorchestra.research import accepted_stub
+
+    stubs = []
+    for p in study.proposals():
+        if p.status == "accepted" and p.resulting_experiment_id:
+            stub = accepted_stub(study, p.resulting_experiment_id)
+            if stub is not None and not stub["has_definition"]:
+                stubs.append(stub)
+    status["definition_stubs"] = stubs
     status["next_actions"] = next_actions(study, status)
     return status
 
@@ -170,6 +179,10 @@ def next_actions(study: Study, s: dict) -> list[str]:
     for p in s["proposals"]:
         if p["status"] == "proposed":
             acts.append(f"decide proposal {p['id']}: `ro proposal decide {p['id']} --accept|--reject ...`")
+    for stub in s.get("definition_stubs", []):
+        acts.append(f"complete the definition of {stub['experiment']} (accepted {stub['proposal']}, "
+                    f"{stub['decision']}): plan it with `/research-plan` (protocol, hypothesis, dataset), then "
+                    f"`ro experiment add <definition.yaml>` with `id: {stub['experiment']}`")
     return acts or ["nothing pending"]
 
 

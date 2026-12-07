@@ -76,6 +76,23 @@ earlier status stays visible.
   hypothesis is supported; that is argued in the analysis.
 - `ro status` counts each record type by status.
 
+## Proposals, stubs, links and decisions
+- `ro proposal amend P-011 changes.yaml --by ... --kind human|agent --reason "..."` changes fields of an
+  undecided proposal. Every amendment keeps the earlier values of the fields it changes (`amendments`). A
+  decided proposal cannot be amended; write a new proposal.
+- An accepted proposal without a `draft_definition` leaves a stub, `experiments/exp-NNN/PROPOSAL_ACCEPTED.yaml`.
+  `ro status` lists every stub without a definition under "Next actions". `ro experiment add <file>` with
+  `id: exp-NNN` fills it, and the definition's `origin` is set to that proposal and decision. A definition
+  whose origin names another proposal is refused.
+- `ro review link F-063 ... --manuscript ms-0002 [--snapshot ev-0009] --by ... --kind ... --rationale ...`
+  sets what findings are about, when they were imported without `--manuscript`. Each change is kept in the
+  finding's `link_history`. A batch is all or nothing.
+- Re-entering a decision identical to the latest on the same subject (same outcome, decider, role,
+  rationale, flags and accepted fingerprint) records nothing and names the existing record.
+- `--recorded-by NAME [--recorded-by-kind agent|human]` on `ro proposal decide`, `ro decide budget` and
+  `ro decide protocol` records who entered a decision when that is not the decider, for example an agent
+  acting on the researcher's explicit instruction. `decided_by` stays the decider.
+
 ## Concurrency
 All state and evidence mutations are serialized by the project lock. Parallel agent tasks write to
 separate task output paths and return to the orchestrator; `ro task complete` validates each one.

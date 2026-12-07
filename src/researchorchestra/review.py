@@ -75,8 +75,98 @@ def create_proposal(study: Study, path: Path) -> ExperimentProposal:
     return prop
 
 
+_AMEND_LOCKED = {"id", "status", "decision_id", "resulting_experiment_id", "created_at", "amendments", "schema_version"}
+
+
+def amend_proposal(study: Study, pid: str, path: Path, by: str, kind: str, reason: str) -> dict[str, Any]:
+    """Change fields of an undecided proposal. Each amendment keeps the earlier values of the fields it changes."""
+    if kind not in ("human", "agent"):
+        raise ROError("--kind must be human or agent")
+    if not by.strip() or not reason.strip():
+        raise ROError("an amendment requires --by and --reason")
+    ppath = study.proposal_path(pid)
+    if not ppath.exists():
+        raise ROError(f"unknown proposal {pid}")
+    changes = read_structured(path)
+    if not isinstance(changes, dict) or not changes:
+        raise ValidationFailed("the amendment file must be a non-empty mapping of proposal fields")
+    locked = sorted(set(changes) & _AMEND_LOCKED)
+    if locked:
+        raise ValidationFailed(f"these fields cannot be amended: {locked}")
+    with study.state.transaction("ro proposal amend", f"amend {pid}: {reason[:80]}"):
+        prop = ExperimentProposal.model_validate(read_structured(ppath))
+        if prop.status not in ("proposed", "deferred"):
+            raise ROError(f"{pid} is already decided ({prop.status}); write a new proposal instead")
+        known = {f.id for f in study.findings()}
+        missing = [f for f in changes.get("motivating_findings", []) if f not in known]
+        if missing:
+            raise ValidationFailed(f"proposal cites unknown findings: {missing}")
+        before = prop.model_dump(mode="json")
+        unknown = sorted(set(changes) - set(before))
+        if unknown:
+            raise ValidationFailed(f"unknown proposal fields: {unknown}")
+        previous = {k: before[k] for k in changes if before[k] != changes[k]}
+        if not previous:
+            return {"proposal": pid, "unchanged": True, "changed": []}
+        body = {**before, **changes}
+        try:
+            new = ExperimentProposal.model_validate(body)
+        except ValidationError as exc:
+            raise ValidationFailed(f"invalid amended proposal: {exc}") from None
+        if new.draft_definition is not None:
+            draft = dict(new.draft_definition)
+            draft.setdefault("id", "exp-999")
+            try:
+                ExperimentDefinition.model_validate(draft)
+            except ValidationError as exc:
+                raise ValidationFailed(f"draft_definition is not a valid ExperimentDefinition: {exc}") from None
+        new.amendments = [*prop.amendments, {"at": utcnow(), "by": by, "kind": kind, "reason": reason,
+                                              "previous": previous}]
+        study.save_yaml(ppath, new)
+    return {"proposal": pid, "unchanged": False, "changed": sorted(previous), "amendment": len(new.amendments)}
+
+
+def link_findings(study: Study, finding_ids: list[str], manuscript: str | None, snapshot: str | None, by: str,
+                  kind: str, rationale: str) -> list[dict[str, Any]]:
+    """Set the manuscript and/or snapshot a finding is about (all or nothing, with a recorded history)."""
+    if kind not in ("human", "agent"):
+        raise ROError("--kind must be human or agent")
+    if not manuscript and not snapshot:
+        raise ROError("give --manuscript and/or --snapshot")
+    if not by.strip() or not rationale.strip():
+        raise ROError("a link requires --by and --rationale")
+    if manuscript and not (study.manuscript_dir(manuscript) / "ro" / "export_manifest.json").exists():
+        raise ROError(f"unknown manuscript {manuscript}")
+    if snapshot and snapshot not in {s.id for s in study.snapshots()}:
+        raise ROError(f"unknown snapshot {snapshot}")
+    fdir = study.p("reviews") / "findings"
+    by_id = {f.id: f for f in study.findings()}
+    missing = [i for i in finding_ids if i not in by_id]
+    if missing or not finding_ids:
+        raise ROError(f"unknown findings: {missing or '(none given)'}")
+    rows = []
+    with study.state.transaction("ro review link", f"link {','.join(finding_ids)} -> "
+                                                   f"{manuscript or ''}{'/' if manuscript and snapshot else ''}"
+                                                   f"{snapshot or ''}"):
+        for fid in finding_ids:
+            f = by_id[fid]
+            changed = []
+            for field, value in (("manuscript_id", manuscript), ("snapshot_id", snapshot)):
+                if value and getattr(f, field) != value:
+                    f.link_history.append({"at": utcnow(), "field": field, "from": getattr(f, field), "to": value,
+                                           "by": by, "kind": kind, "rationale": rationale})
+                    setattr(f, field, value)
+                    changed.append(field)
+            if changed:
+                study.save_yaml(fdir / f"{fid}.yaml", f)
+            rows.append({"id": fid, "changed": changed, "manuscript_id": f.manuscript_id,
+                         "snapshot_id": f.snapshot_id})
+    return rows
+
+
 def decide_proposal(study: Study, pid: str, outcome: str, decided_by: str, role: str,
-                    rationale: str) -> dict[str, Any]:
+                    rationale: str, recorded_by: str | None = None,
+                    recorded_by_kind: str | None = None) -> dict[str, Any]:
     path = study.proposal_path(pid)
     if not path.exists():
         raise ROError(f"unknown proposal {pid}")
@@ -91,7 +181,8 @@ def decide_proposal(study: Study, pid: str, outcome: str, decided_by: str, role:
     with study.state.transaction("ro proposal decide", f"{outcome} {pid}") as st:
         dec = write_decision(study, st, subject=pid, outcome=outcome, decided_by=decided_by, role=role,
                              rationale=rationale, protocol=prop.changes_protected_protocol,
-                             scope=prop.changes_scope, budget=prop.exceeds_budget)
+                             scope=prop.changes_scope, budget=prop.exceeds_budget, recorded_by=recorded_by,
+                             recorded_by_kind=recorded_by_kind)
         prop.status = outcome
         prop.decision_id = dec.id
         result["decision"] = dec.id

@@ -105,6 +105,15 @@
       "title": "Status History",
       "type": "array"
     },
+    "link_history": {
+      "description": "Recorded changes of manuscript_id/snapshot_id, oldest first (at, field, from, to, by, kind, rationale); set only through ro review link",
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Link History",
+      "type": "array"
+    },
     "label": {
       "const": "judgment",
       "default": "judgment",

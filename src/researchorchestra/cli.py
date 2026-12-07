@@ -743,6 +743,19 @@ def review_resolve(finding_ids: list[str] = typer.Argument(None, help="Finding i
     _emit(rows, as_json, _status_lines(rows))
 
 
+@review_app.command("link")
+def review_link(finding_ids: list[str] = typer.Argument(..., help="Finding ids"),
+                manuscript: str = typer.Option(None, "--manuscript"), snapshot: str = typer.Option(None, "--snapshot"),
+                by: str = typer.Option(..., "--by"), kind: str = typer.Option(..., "--kind", help="human | agent"),
+                rationale: str = typer.Option(..., "--rationale"), as_json: bool = JsonOpt) -> None:
+    """Set the manuscript and/or snapshot that findings are about (all or nothing, recorded in each finding)."""
+    from researchorchestra.review import link_findings
+
+    rows = link_findings(_study(), finding_ids, manuscript, snapshot, by, kind, rationale)
+    _emit(rows, as_json, "\n".join(f"{r['id']}: " + (f"set {', '.join(r['changed'])}" if r["changed"] else
+                                                    "unchanged") for r in rows))
+
+
 @review_app.command("list")
 def review_list(as_json: bool = JsonOpt) -> None:
     """List findings."""
@@ -760,6 +773,20 @@ def proposal_create(file: Path = typer.Argument(..., exists=True), as_json: bool
     _emit(p.model_dump(mode="json"), as_json, f"recorded proposal {p.id} [proposed]; nothing was executed")
 
 
+@prop_app.command("amend")
+def proposal_amend(pid: str = typer.Argument(...), file: Path = typer.Argument(..., exists=True,
+                                                                             help="YAML/JSON mapping of the fields "
+                                                                                  "to change"),
+                   by: str = typer.Option(..., "--by"), kind: str = typer.Option(..., "--kind", help="human | agent"),
+                   reason: str = typer.Option(..., "--reason"), as_json: bool = JsonOpt) -> None:
+    """Amend an undecided proposal; the earlier values of changed fields are kept in its history."""
+    from researchorchestra.review import amend_proposal
+
+    rep = amend_proposal(_study(), pid, file, by, kind, reason)
+    _emit(rep, as_json, f"{pid}: unchanged" if rep["unchanged"] else
+          f"{pid}: amendment {rep['amendment']} changed {', '.join(rep['changed'])}; nothing was executed")
+
+
 @prop_app.command("list")
 def proposal_list(as_json: bool = JsonOpt) -> None:
     """List proposals."""
@@ -772,42 +799,65 @@ def proposal_list(as_json: bool = JsonOpt) -> None:
 def proposal_decide(pid: str = typer.Argument(...), accept: bool = typer.Option(False, "--accept"),
                     reject: bool = typer.Option(False, "--reject"), defer: bool = typer.Option(False, "--defer"),
                     by: str = typer.Option(..., "--by"), role: str = typer.Option(..., "--role", help="researcher | agent"),
-                    rationale: str = typer.Option(..., "--rationale"), as_json: bool = JsonOpt) -> None:
+                    rationale: str = typer.Option(..., "--rationale"),
+                    recorded_by: str = typer.Option(None, "--recorded-by",
+                                    help="Who enters the decision when that is not the decider, e.g. an agent "
+                                         "acting on the researcher's explicit instruction"),
+                    recorded_by_kind: str = typer.Option("agent", "--recorded-by-kind", help="human | agent"),
+                    as_json: bool = JsonOpt) -> None:
     """Record a decision. Acceptance creates an experiment definition; it does not run it."""
     from researchorchestra.review import decide_proposal
 
     if sum([accept, reject, defer]) != 1:
         raise ROError("choose exactly one of --accept, --reject, --defer")
     outcome = "accepted" if accept else "rejected" if reject else "deferred"
-    rep = decide_proposal(_study(), pid, outcome, by, role, rationale)
+    rep = decide_proposal(_study(), pid, outcome, by, role, rationale, recorded_by,
+                          recorded_by_kind if recorded_by else None)
     _emit(rep, as_json, f"{pid}: {outcome} ({rep['decision']})" +
           (f"; created {rep['experiment']}: {rep['status']}" if rep.get("experiment") else ""))
 
 
 @decide_app.command("budget")
 def decide_budget(by: str = typer.Option(..., "--by"), rationale: str = typer.Option(..., "--rationale"),
+                  recorded_by: str = typer.Option(None, "--recorded-by",
+                                  help="Who enters the decision when that is not the decider, e.g. an agent "
+                                       "acting on the researcher's explicit instruction"),
+                  recorded_by_kind: str = typer.Option("agent", "--recorded-by-kind", help="human | agent"),
                   as_json: bool = JsonOpt) -> None:
     """Accept the budget currently in researchorchestra.yaml (researcher decision)."""
     from researchorchestra.governance import accept_budget
 
     st = _study()
     with st.state.transaction("ro decide budget", "accept budget") as s:
-        d = accept_budget(st, s, by, rationale)
-    _emit(d.model_dump(mode="json"), as_json, f"recorded {d.id}: budget accepted by {by}")
+        before = s.counters.get("D", 0)
+        d = accept_budget(st, s, by, rationale, recorded_by=recorded_by,
+                          recorded_by_kind=recorded_by_kind if recorded_by else None)
+        created = s.counters.get("D", 0) != before
+    _emit(d.model_dump(mode="json"), as_json, f"recorded {d.id}: budget accepted by {by}" if created else
+          f"unchanged: {d.id} already records this budget decision")
 
 
 @decide_app.command("protocol")
 def decide_protocol(exp_id: str = typer.Argument(...), by: str = typer.Option(..., "--by"),
-                    rationale: str = typer.Option(..., "--rationale"), as_json: bool = JsonOpt) -> None:
+                    rationale: str = typer.Option(..., "--rationale"),
+                    recorded_by: str = typer.Option(None, "--recorded-by",
+                                    help="Who enters the decision when that is not the decider, e.g. an agent "
+                                         "acting on the researcher's explicit instruction"),
+                    recorded_by_kind: str = typer.Option("agent", "--recorded-by-kind", help="human | agent"),
+                    as_json: bool = JsonOpt) -> None:
     """Accept a changed protected evaluation protocol for an experiment (researcher decision)."""
     from researchorchestra.governance import accept_protocol
 
     st = _study()
     defn = st.definition(exp_id)
     with st.state.transaction("ro decide protocol", f"accept protocol {exp_id}") as s:
-        d = accept_protocol(st, s, defn, by, rationale)
-    _emit(d.model_dump(mode="json"), as_json, f"recorded {d.id}: protocol of {exp_id} accepted by {by}; "
-                                              "affected runs are stale and will re-run with `ro run`")
+        before = s.counters.get("D", 0)
+        d = accept_protocol(st, s, defn, by, rationale, recorded_by=recorded_by,
+                            recorded_by_kind=recorded_by_kind if recorded_by else None)
+        created = s.counters.get("D", 0) != before
+    _emit(d.model_dump(mode="json"), as_json,
+          f"recorded {d.id}: protocol of {exp_id} accepted by {by}; affected runs are stale and will re-run with "
+          "`ro run`" if created else f"unchanged: {d.id} already records this protocol decision")
 
 
 # ----------------------------------------------------------------------------------- schemas & demo

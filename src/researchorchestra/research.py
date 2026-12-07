@@ -112,6 +112,16 @@ def validate_definition_data(study: Study, data: dict[str, Any]) -> tuple[Experi
     return defn, warnings
 
 
+def accepted_stub(study: Study, exp_id: str) -> dict[str, Any] | None:
+    """The accepted proposal behind an experiment stub that has no definition yet, if any."""
+    stub = study.experiment_dir(exp_id) / "PROPOSAL_ACCEPTED.yaml"
+    if not stub.is_file():
+        return None
+    prop = (read_structured(stub) or {}).get("proposal") or {}
+    return {"experiment": exp_id, "proposal": prop.get("id"), "decision": prop.get("decision_id"),
+            "title": prop.get("title", ""), "has_definition": study.definition_path(exp_id).exists()}
+
+
 def add_experiment(study: Study, path: Path) -> tuple[ExperimentDefinition, list[str]]:
     data = read_structured(path)
     if not isinstance(data, dict):
@@ -124,6 +134,15 @@ def add_experiment(study: Study, path: Path) -> tuple[ExperimentDefinition, list
                           hint="edit experiments/<id>/definition.yaml directly (changes make affected runs stale)")
         elif m := _EXP_ID.match(str(data["id"])):
             st.counters["exp"] = max(st.counters.get("exp", 0), int(m.group(1)))
+        stub = accepted_stub(study, str(data["id"]))
+        if stub is not None:  # fill the stub an accepted proposal left; keep the link to that decision
+            origin = data.get("origin") or {}
+            want = {"kind": "proposal", "proposal": stub["proposal"], "decision": stub["decision"]}
+            if origin.get("kind") in (None, "manual"):
+                data["origin"] = {**origin, **want}
+            elif origin.get("kind") == "proposal" and origin.get("proposal") != stub["proposal"]:
+                raise ValidationFailed(f"{data['id']} is the stub of {stub['proposal']}, but the definition's "
+                                       f"origin names {origin.get('proposal')}")
         defn, warnings = validate_definition_data(study, data)
         study.experiment_dir(defn.id).mkdir(parents=True, exist_ok=True)
         study.save_yaml(study.definition_path(defn.id), defn)

@@ -20,6 +20,8 @@ ro task prepare plan q-001                       # packet: .researchorchestra/ta
 ro hypothesis add --question q-001 --statement "..." --rationale "..." --prediction "..." [--exploratory]
 # write research/protocols/<protocol-id>-v1.md and experiments/_drafts/q-001-definition.yaml
 ro experiment add experiments/_drafts/q-001-definition.yaml   # validates, assigns exp id
+# an accepted proposal's stub (experiments/exp-NNN/PROPOSAL_ACCEPTED.yaml): set `id: exp-NNN` in the draft;
+# ro links the definition to that proposal and decision (origin), and `ro status` lists stubs still to fill
 ro data register <dataset-id> --file ... --split-manifest ... --nature synthetic|real_world --description "..."
 ro task complete <T-id>
 ```
