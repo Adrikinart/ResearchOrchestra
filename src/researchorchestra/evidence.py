@@ -505,9 +505,11 @@ def _limitations(study: Study, sel: dict, extra: list[str]) -> list[str]:
 
 
 def freeze(study: Study, exp_ids: list[str], title: str | None = None,
-           extra_limitations: list[str] | None = None) -> tuple[EvidenceSnapshot, bool]:
+           extra_limitations: list[str] | None = None, activate: bool = True) -> tuple[EvidenceSnapshot, bool]:
     """Freeze validated results. Returns (snapshot, created). Identical content returns the
-    existing snapshot (created=False)."""
+    existing snapshot (created=False). A new snapshot becomes the active one unless ``activate`` is False
+    and another snapshot is already active (the release condition R3 compares a manuscript's snapshot with
+    the active one, so freezing other experiments must not silently move it)."""
     if not exp_ids:
         raise ROError("no experiments selected")
     exp_ids = sorted(set(exp_ids))
@@ -587,8 +589,34 @@ def freeze(study: Study, exp_ids: list[str], title: str | None = None,
                                 "scope": "required files, schemas, relationships and checksums"},
             scientific_review={"status": "not_reviewed"},
             detail={"experiments": exp_ids, "supersedes": supersedes}))
-        st.active_snapshot = snap_id
+        if activate or not st.active_snapshot:
+            st.active_snapshot = snap_id
     return snap, True
+
+
+def activate_snapshot(study: Study, snap_id: str, by: str, rationale: str) -> dict:
+    """Make an existing, verified and current snapshot the active one (a recorded researcher choice)."""
+    if not by.strip() or not rationale.strip():
+        raise ROError("--by and --rationale are required")
+    snap = study.snapshot(snap_id)
+    ver = verify_snapshot(study, snap_id)
+    if not ver["ok"]:
+        raise ValidationFailed(f"{snap_id} failed verification: {ver['problems']}")
+    fresh = snapshot_freshness(study, snap)
+    if not fresh["current"]:
+        raise ROError(f"{snap_id} is not current: {fresh['stale_reasons'] or 'superseded by ' + str(fresh['superseded_by'])}",
+                      hint="only a current snapshot can be active; freeze the experiments again")
+    with study.state.transaction("ro evidence activate", f"activate {snap_id}") as st:
+        prev = st.active_snapshot
+        if prev == snap_id:
+            return {"snapshot": snap_id, "previous": prev, "unchanged": True}
+        entry = {"at": utcnow(), "snapshot": snap_id, "previous": prev, "by": by, "rationale": rationale}
+        old = st.items.get("evidence:active_snapshot")
+        st.upsert(StageItem(id="evidence:active_snapshot", kind="snapshot_activation", status="completed",
+                            completed_at=entry["at"], detail={"changes": [
+                                *((old.detail.get("changes") or []) if old else []), entry]}))
+        st.active_snapshot = snap_id
+    return entry
 
 
 def _write_snapshot_dir(study, staging: Path, snap_id: str, sel: dict, tables: list[dict],

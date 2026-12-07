@@ -137,11 +137,14 @@ superseding `ms-0001`. Nothing is overwritten.
 **📝 PaperOrchestra-ready exports**
 - The real upstream `init_workspace.py`, plus `validate_inputs`, `log_provenance --strict` and
   strict log checks.
-- Internal-draft defaults that never invent venues, deadlines or authors.
+- Internal-draft defaults that never invent venues, deadlines or authors. A configured venue brings
+  its template, guidelines and style files, and the double-blind rule.
 
 **🔍 Claim audit & release gate**
 - Per-claim checks: source existence, numeric agreement, citation identity, semantic review.
 - 13 independent release conditions. An unsupported headline claim can never be averaged away.
+- Findings, questions and hypotheses change status only through `ro`, with who, why and the full
+  history.
 
 </td>
 </tr>

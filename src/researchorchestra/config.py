@@ -92,6 +92,10 @@ class VenueSection(_M):
     template: str = Field(description="Study-relative path to the venue LaTeX template (copied verbatim)")
     guidelines: str = Field(description="Study-relative path to venue guidelines markdown (copied verbatim)")
     anonymize: bool = True
+    files: list[str] = Field(
+        default_factory=list,
+        description="Study-relative files or folders the template needs to compile (style and bibliography-style "
+                    "files, kit sources). Export copies them into inputs/venue/, keeping each entry's own name.")
 
 
 class ManuscriptSection(_M):

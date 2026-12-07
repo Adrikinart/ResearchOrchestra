@@ -96,11 +96,9 @@ def decide_proposal(study: Study, pid: str, outcome: str, decided_by: str, role:
         prop.decision_id = dec.id
         result["decision"] = dec.id
         if outcome == "accepted":
-            existing = {d.id for d in study.definitions()}
-            n = 1
-            while f"exp-{n:03d}" in existing:
-                n += 1
-            exp_id = f"exp-{n:03d}"
+            from researchorchestra.research import allocate_experiment_id
+
+            exp_id = allocate_experiment_id(study, st)  # skips stubs of earlier accepted proposals too
             origin = {"kind": "proposal", "proposal": pid, "decision": dec.id}
             if prop.draft_definition is not None:
                 body = {**prop.draft_definition, "id": exp_id, "origin": origin, "status": "defined"}

@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-Last updated: 2026-12-02 (V1 complete: live end-to-end run reached release_ready). Kept accurate enough to resume after context loss.
+Last updated: 2026-12-07 (study-feedback round from the Attention3DGS study; V1 completed 2026-12-02). Kept accurate enough to resume after context loss.
 
 ## Pinned upstream revisions
 | Upstream | Commit | Checkout (gitignored) | Verified |
@@ -9,8 +9,9 @@ Last updated: 2026-12-02 (V1 complete: live end-to-end run reached release_ready
 | PaperOrchestra (Ar9av), MIT | `bd37acd31b96be75df0ac93f97070aa80c354c2c` | `upstream/PaperOrchestra` | 24/24 compatibility checks; `ro upstream update` dry run against the pin: 24/24, lock and checkout unchanged |
 
 - Lock: `src/researchorchestra/resources/upstream.lock.json`. Report: `docs/upstream-compatibility.md`.
-- The pre-existing `~/paper-orchestra` (`fcf8a38…`, older) and its `~/.claude/skills` symlinks were left
-  untouched; `ro doctor` warns that they can shadow project skills.
+- The personal `~/paper-orchestra` checkout, which the `~/.claude/skills` symlinks point to, was fast-forwarded
+  to the pinned `bd37acd` on 2026-12-07. `ro doctor` still warns about any personal skill with a PaperOrchestra
+  name, by design.
 
 ## Environment
 - uv 0.13.12 was installed to `~/.local/bin` for this build. Python 3.12.16 is uv-managed. `uv.lock`
@@ -216,6 +217,38 @@ Last updated: 2026-12-02 (V1 complete: live end-to-end run reached release_ready
   `release_ready`, 13/13 conditions pass.** The writing step and both audits needed no code fix.
 - Post-V1 improvements noted: a paired-difference table in snapshots; a claim review sheet with batch
   `ro claims review --from-file`.
+
+## Study-feedback round (2026-12-07): fixes from a real GPU study (Attention3DGS)
+The study ran 6 experiments on SLURM, froze 9 snapshots and released 2 manuscripts with `ro` 0.1.0.
+These gaps came out of that work, and each now has a test in `tests/test_study_feedback.py`.
+- **Runs on another host** (commit `b550a90`): an attempt started on a GPU node is not marked
+  interrupted when checked from the login node within its time limit, and preflight checks that
+  `execution.python` exists.
+- **Experiment-id collision** (the study's finding F-026):
+  - Accepting a proposal picked the first id without a `definition.yaml` and never advanced the
+    counter, so two accepted proposals without draft definitions got the same id.
+  - Now one allocator (`research.allocate_experiment_id`) takes the maximum of the counter, the
+    definitions and the `experiments/exp-NNN` folders.
+  - `ro resume` raises any lagging id counter to the highest record on disk.
+- **Statuses could not change**: findings stayed `open`, questions `open` and hypotheses `active`
+  forever.
+  - New commands `ro review resolve` (with `--from-file`), `ro question set-status` and
+    `ro hypothesis set-status`.
+  - Each change is a labeled judgment appended to the record's `status_history` (new optional field)
+    and recorded in state.
+  - `ro status` counts records by status.
+- **The freeze trap**:
+  - `ro evidence freeze` always made the new snapshot active, so freezing an unrelated experiment
+    blocked the release of a manuscript (R3).
+  - New: `--keep-active`, `ro evidence activate`, a note in the freeze output, and a status hint.
+- **Venue style files**:
+  - `manuscript.venue.files` lists the kit's style files; export copies them into `inputs/venue/`
+    and hashes them.
+  - Export stops with a clear error when a venue file is missing, and `ro doctor` warns.
+  - The write packet now names the venue profile and the double-blind rule, instead of always saying
+    `short-report`.
+- **Verification**: 97/97 tests pass, and ruff is clean. The JSON schemas of Hypothesis,
+  ResearchQuestion and ReviewFinding were regenerated.
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |

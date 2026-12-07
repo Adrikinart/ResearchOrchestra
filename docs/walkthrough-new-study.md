@@ -78,6 +78,7 @@ ro review import reviews/incoming/review-manuscript-ms-0001.yaml --pass "manuscr
    --reviewer "manuscript-reviewer role" --kind agent --manuscript ms-0001
 ro proposal create proposal.yaml             # typed; never launches anything
 ro proposal decide P-001 --accept --by "<you>" --role researcher --rationale "..."   # -> exp-002 (defined)
+ro review resolve F-001 --status addressed --by "<you>" --kind human --rationale "fixed by exp-002 / commit ..."
 ro run exp-002                               # only when you decide to run it
 ```
 

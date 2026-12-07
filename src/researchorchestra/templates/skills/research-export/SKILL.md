@@ -11,12 +11,17 @@ Create the single authoritative evidence handoff for writing.
 
 ## Required inputs
 Experiments whose runs are all `done` (or explicitly excluded with reasons); research question and
-hypothesis records; optional `research/method.md`; optional venue in `researchorchestra.yaml`.
+hypothesis records; optional `research/method.md`; optional venue in `researchorchestra.yaml`
+(`manuscript.venue`: name, template, guidelines, `files:` for the kit's style files, which export copies
+into `inputs/venue/`; `ro doctor` warns while any of them is missing, and export stops).
 
 ## CLI operations
 ```bash
 ro validate <exp-id>                     # artifact validation (hashes, metrics, relationships)
 ro evidence freeze <exp-id> [--limitation "..."]      # idempotent for identical content
+ro evidence freeze <exp-id> --keep-active  # freeze without moving the active snapshot (R3: a manuscript is
+                                           # released only from the active snapshot)
+ro evidence activate <ev-id> --by "<researcher>" --rationale "..."   # choose the active snapshot (recorded)
 ro evidence verify <ev-id>
 ro manuscript export --snapshot <ev-id>  # runs upstream init_workspace/validate_inputs/density/
                                          # log_provenance + strict log checks; publishes atomically

@@ -62,6 +62,15 @@
       "title": "Status",
       "type": "string"
     },
+    "status_history": {
+      "description": "Recorded status changes, oldest first (at, from, to, by, kind, rationale); set only through ro",
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Status History",
+      "type": "array"
+    },
     "label": {
       "const": "hypothesis",
       "default": "hypothesis",

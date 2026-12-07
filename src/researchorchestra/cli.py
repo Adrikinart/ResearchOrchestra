@@ -237,6 +237,10 @@ def status(as_json: bool = JsonOpt) -> None:
         lines.append("Proposals:")
         for p in s["proposals"]:
             lines.append(f"  {p['id']} [{p['status']}] {p['title']}" + (f" -> {p['experiment']}" if p["experiment"] else ""))
+    rec = s.get("records") or {}
+    if any(rec.values()):
+        lines.append("Records: " + "; ".join(f"{k} {', '.join(f'{n} {st}' for st, n in v.items())}"
+                                              for k, v in rec.items() if v))
     lines.append("Next actions:")
     lines += [f"  - {a}" for a in s["next_actions"]]
     _emit(s, False, "\n".join(lines))
@@ -249,7 +253,8 @@ def resume(as_json: bool = JsonOpt) -> None:
 
     rep = _resume(_study())
     lines = [f"reconciled attempts: {rep['reconciled_attempts'] or 'none'}",
-             f"orphans adopted/cleaned: {rep['orphans'] or 'none'}", f"staleness changes: {rep['staleness'] or 'none'}",
+             f"orphans adopted/cleaned: {rep['orphans'] or 'none'}",
+             f"id counters raised: {rep.get('counters') or 'none'}", f"staleness changes: {rep['staleness'] or 'none'}",
              "next actions:", *(f"  - {a}" for a in rep["next_actions"]), rep["note"]]
     _emit(rep, as_json, "\n".join(lines))
 
@@ -278,6 +283,37 @@ def hypothesis_add(statement: str = typer.Option(..., "--statement"), question: 
 
     h = add_hypothesis(_study(), statement, question, rationale, prediction or [], exploratory)
     _emit(h.model_dump(mode="json"), as_json, f"recorded {h.id}")
+
+
+@question_app.command("set-status")
+def question_set_status(qid: str = typer.Argument(...),
+                        status: str = typer.Option(..., "--status", help="open | answered | retired"),
+                        by: str = typer.Option(..., "--by"), kind: str = typer.Option(..., "--kind", help="human | agent"),
+                        rationale: str = typer.Option(..., "--rationale"), as_json: bool = JsonOpt) -> None:
+    """Change a question's status (a labeled judgment, appended to its status history)."""
+    from researchorchestra.research import set_record_status
+
+    rows = set_record_status(_study(), "question", [{"id": qid, "status": status, "rationale": rationale}], by, kind)
+    _emit(rows, as_json, _status_lines(rows))
+
+
+@hyp_app.command("set-status")
+def hypothesis_set_status(hid: str = typer.Argument(...),
+                          status: str = typer.Option(..., "--status", help="draft | active | retired"),
+                          by: str = typer.Option(..., "--by"),
+                          kind: str = typer.Option(..., "--kind", help="human | agent"),
+                          rationale: str = typer.Option(..., "--rationale"), as_json: bool = JsonOpt) -> None:
+    """Change a hypothesis's status (draft, active, retired). Its support is judged in analyses, not here."""
+    from researchorchestra.research import set_record_status
+
+    rows = set_record_status(_study(), "hypothesis", [{"id": hid, "status": status, "rationale": rationale}], by,
+                             kind)
+    _emit(rows, as_json, _status_lines(rows))
+
+
+def _status_lines(rows: list[dict]) -> str:
+    return "\n".join(f"{r['id']}: unchanged ({r['status']})" if r.get("unchanged")
+                     else f"{r['id']}: {r['from']} -> {r['to']} (by {r['by']}, {r['kind']})" for r in rows)
 
 
 @exp_app.command("add")
@@ -402,15 +438,37 @@ def validate(exp_ids: list[str] = typer.Argument(None, help="Default: all experi
 @evidence_app.command("freeze")
 def evidence_freeze(exp_ids: list[str] = typer.Argument(...), title: str = typer.Option(None, "--title"),
                     limitation: list[str] = typer.Option(None, "--limitation", help="Researcher-provided, repeatable."),
+                    keep_active: bool = typer.Option(False, "--keep-active",
+                                                     help="Do not make the new snapshot the active one."),
                     as_json: bool = JsonOpt) -> None:
     """Freeze validated results into an immutable snapshot (idempotent for identical content)."""
     from researchorchestra.evidence import freeze
+    from researchorchestra.status import _manuscripts
 
-    snap, created = freeze(_study(), list(exp_ids), title, limitation or [])
+    study = _study()
+    before = study.state.read().active_snapshot
+    snap, created = freeze(study, list(exp_ids), title, limitation or [], activate=not keep_active)
+    after = study.state.read().active_snapshot
+    moved = [em["manuscript_id"] for em in _manuscripts(study)
+             if before and after != before and em["snapshot_id"] == before]
+    note = (f"\n  note: the active snapshot moved from {before} to {after}; {', '.join(moved)} use(s) {before} and "
+            f"would fail release condition R3 until `ro evidence activate {before}`" if moved else "")
     _emit({"snapshot": snap.id, "created": created, "content_digest": snap.content_digest,
-           "supersedes": snap.supersedes}, as_json,
+           "supersedes": snap.supersedes, "active_snapshot": after, "manuscripts_off_active": moved}, as_json,
           f"{'created' if created else 'unchanged (identical content)'} {snap.id}"
-          + (f", supersedes {snap.supersedes}" if snap.supersedes and created else ""))
+          + (f", supersedes {snap.supersedes}" if snap.supersedes and created else "")
+          + f"; active snapshot: {after}" + note)
+
+
+@evidence_app.command("activate")
+def evidence_activate(snap_id: str = typer.Argument(...), by: str = typer.Option(..., "--by"),
+                      rationale: str = typer.Option(..., "--rationale"), as_json: bool = JsonOpt) -> None:
+    """Make a verified, current snapshot the active one (recorded with who and why)."""
+    from researchorchestra.evidence import activate_snapshot
+
+    rec = activate_snapshot(_study(), snap_id, by, rationale)
+    _emit(rec, as_json, f"{snap_id} is already active" if rec.get("unchanged")
+          else f"active snapshot: {rec['previous']} -> {snap_id} (by {by})")
 
 
 @evidence_app.command("verify")
@@ -655,6 +713,34 @@ def review_import(file: Path = typer.Argument(..., exists=True), review_pass: st
 
     fs = import_findings(_study(), file, review_pass, reviewer, kind, manuscript, snapshot)
     _emit([f.model_dump(mode="json") for f in fs], as_json, f"imported {len(fs)} finding(s): {[f.id for f in fs]}")
+
+
+@review_app.command("resolve")
+def review_resolve(finding_ids: list[str] = typer.Argument(None, help="Finding ids (or use --from-file)."),
+                   status: str = typer.Option(None, "--status", help="addressed | declined | open"),
+                   rationale: str = typer.Option(None, "--rationale"),
+                   from_file: Path = typer.Option(None, "--from-file", exists=True,
+                                                  help="YAML/JSON list of {id, status, rationale}"),
+                   by: str = typer.Option(..., "--by"), kind: str = typer.Option(..., "--kind", help="human | agent"),
+                   as_json: bool = JsonOpt) -> None:
+    """Record the status of review findings (labeled judgments, appended to each finding's history)."""
+    from researchorchestra.research import set_record_status
+    from researchorchestra.util import read_structured
+
+    if from_file is not None:
+        if finding_ids or status or rationale:
+            raise typer.BadParameter("use either finding ids with --status/--rationale, or --from-file")
+        changes = read_structured(from_file)
+        if isinstance(changes, dict):
+            changes = changes.get("resolutions", [])
+        if not isinstance(changes, list):
+            raise typer.BadParameter("--from-file must hold a list of {id, status, rationale}")
+    else:
+        if not finding_ids or not status or not rationale:
+            raise typer.BadParameter("give finding ids, --status and --rationale (or --from-file)")
+        changes = [{"id": f, "status": status, "rationale": rationale} for f in finding_ids]
+    rows = set_record_status(_study(), "finding", changes, by, kind)
+    _emit(rows, as_json, _status_lines(rows))
 
 
 @review_app.command("list")

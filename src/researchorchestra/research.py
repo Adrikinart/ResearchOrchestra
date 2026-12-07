@@ -2,16 +2,69 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from pydantic import ValidationError
 
 from researchorchestra.errors import ROError, ValidationFailed
 from researchorchestra.governance import check_definition_budget
-from researchorchestra.project import Study
-from researchorchestra.schemas.records import ExperimentDefinition, Hypothesis, ResearchQuestion
+from researchorchestra.project import Study, load_model
+from researchorchestra.schemas.records import (
+    ExperimentDefinition,
+    Hypothesis,
+    ResearchQuestion,
+    ReviewFinding,
+)
+from researchorchestra.state import StageItem, State
 from researchorchestra.util import read_structured, utcnow
+
+_EXP_ID = re.compile(r"^exp-(\d+)$")
+
+# counter prefix -> (study path key, sub-directory, file pattern); used to reconcile counters with the records
+# that exist on disk, so that `State.next_id` never issues an id whose record file is already there.
+COUNTED_RECORDS: dict[str, tuple[str, str, re.Pattern]] = {
+    "q": ("research", "questions", re.compile(r"^q-(\d+)\.yaml$")),
+    "h": ("research", "hypotheses", re.compile(r"^h-(\d+)\.yaml$")),
+    "F": ("reviews", "findings", re.compile(r"^F-(\d+)\.yaml$")),
+    "P": ("reviews", "proposals", re.compile(r"^P-(\d+)\.yaml$")),
+    "D": ("reviews", "decisions", re.compile(r"^D-(\d+)\.yaml$")),
+}
+
+
+def _highest_experiment_number(study: Study) -> int:
+    nums = [int(m.group(1)) for d in study.definitions() if (m := _EXP_ID.match(d.id))]
+    root = study.p("experiments")
+    if root.is_dir():
+        nums += [int(m.group(1)) for c in root.iterdir() if c.is_dir() and (m := _EXP_ID.match(c.name))]
+    return max(nums, default=0)
+
+
+def allocate_experiment_id(study: Study, st: State) -> str:
+    """Next free ``exp-NNN``: above the state counter, every definition and every ``experiments/exp-NNN``
+    folder (including accepted-proposal stubs without a definition). Advances the counter."""
+    n = max(st.counters.get("exp", 0), _highest_experiment_number(study)) + 1
+    st.counters["exp"] = n
+    return f"exp-{n:03d}"
+
+
+def reconcile_counters(study: Study, st: State) -> list[dict]:
+    """Raise lagging id counters to the highest record that exists on disk (never lowers a counter)."""
+    changes = []
+    highest = {"exp": _highest_experiment_number(study)}
+    for prefix, (key, sub, rx) in COUNTED_RECORDS.items():
+        d = study.p(key) / sub
+        highest[prefix] = max((int(m.group(1)) for f in d.glob("*.yaml") if (m := rx.match(f.name))), default=0) \
+            if d.is_dir() else 0
+    tdir = study.tasks_dir
+    highest["T"] = max((int(m.group(1)) for c in tdir.iterdir() if c.is_dir() and (m := re.match(r"^T-(\d+)$", c.name))),
+                       default=0) if tdir.is_dir() else 0
+    for prefix, n in sorted(highest.items()):
+        if n > st.counters.get(prefix, 0):
+            changes.append({"counter": prefix, "from": st.counters.get(prefix, 0), "to": n})
+            st.counters[prefix] = n
+    return changes
 
 
 def add_question(study: Study, text: str, motivation: str = "", scope: str = "",
@@ -65,16 +118,77 @@ def add_experiment(study: Study, path: Path) -> tuple[ExperimentDefinition, list
         raise ValidationFailed(f"{path} must contain a mapping")
     with study.state.transaction("ro experiment add", f"add {path.name}") as st:
         if not data.get("id"):
-            existing = {d.id for d in study.definitions()}
-            n = st.counters.get("exp", 0) + 1
-            while f"exp-{n:03d}" in existing or study.experiment_dir(f"exp-{n:03d}").exists():
-                n += 1
-            st.counters["exp"] = n
-            data["id"] = f"exp-{n:03d}"
+            data["id"] = allocate_experiment_id(study, st)
         elif study.definition_path(data["id"]).exists():
             raise ROError(f"{data['id']} already exists",
                           hint="edit experiments/<id>/definition.yaml directly (changes make affected runs stale)")
+        elif m := _EXP_ID.match(str(data["id"])):
+            st.counters["exp"] = max(st.counters.get("exp", 0), int(m.group(1)))
         defn, warnings = validate_definition_data(study, data)
         study.experiment_dir(defn.id).mkdir(parents=True, exist_ok=True)
         study.save_yaml(study.definition_path(defn.id), defn)
     return defn, warnings
+
+
+# ======================================================================= record status changes
+
+_STATUS_TARGETS: dict[str, tuple[type, str, str]] = {
+    "question": (ResearchQuestion, "research", "questions"),
+    "hypothesis": (Hypothesis, "research", "hypotheses"),
+    "finding": (ReviewFinding, "reviews", "findings"),
+}
+
+
+def allowed_statuses(kind: str) -> tuple[str, ...]:
+    model = _STATUS_TARGETS[kind][0]
+    return get_args(model.model_fields["status"].annotation)
+
+
+def set_record_status(study: Study, kind: str, changes: list[dict], by: str, by_kind: str) -> list[dict]:
+    """Change the status of questions, hypotheses or review findings.
+
+    ``changes`` is a list of ``{"id", "status", "rationale"}``. Every change is a labeled judgment: it is
+    appended to the record's ``status_history`` (never overwritten) and recorded as a state item, so it
+    appears in ``history.jsonl``. All records are checked before any is written. A change to the current
+    status is reported as unchanged and not recorded.
+    """
+    if kind not in _STATUS_TARGETS:
+        raise ROError(f"unknown record kind {kind}", hint="question | hypothesis | finding")
+    if by_kind not in ("human", "agent"):
+        raise ROError(f"--kind must be human or agent, not {by_kind!r}")
+    if not by.strip():
+        raise ROError("--by is required (who records the change)")
+    if not changes:
+        raise ROError("no change given")
+    model, key, sub = _STATUS_TARGETS[kind]
+    allowed = allowed_statuses(kind)
+    loaded = []
+    for ch in changes:
+        rid, status, rationale = ch.get("id"), ch.get("status"), (ch.get("rationale") or "").strip()
+        if status not in allowed:
+            raise ROError(f"{rid}: status {status!r} is not one of {list(allowed)}")
+        if not rationale:
+            raise ROError(f"{rid}: a rationale is required")
+        path = study.p(key) / sub / f"{rid}.yaml"
+        if not path.is_file():
+            raise ROError(f"{kind} {rid} not found ({study.rel(path)})")
+        loaded.append((path, load_model(model, path), status, rationale))
+    out = []
+    with study.state.transaction(f"ro {kind} status", f"{kind} status: " + ", ".join(
+            f"{rec.id}->{status}" for _, rec, status, _ in loaded)) as st:
+        for path, rec, status, rationale in loaded:
+            if rec.status == status:
+                out.append({"id": rec.id, "status": status, "unchanged": True})
+                continue
+            entry = {"at": utcnow(), "from": rec.status, "to": status, "by": by, "kind": by_kind,
+                     "rationale": rationale}
+            rec.status_history = [*rec.status_history, entry]
+            rec.status = status
+            study.save_yaml(path, rec)
+            prev = st.items.get(f"status:{rec.id}")
+            st.upsert(StageItem(id=f"status:{rec.id}", kind=f"{kind}_status", status="completed",
+                                completed_at=entry["at"],
+                                detail={"record": study.rel(path), "changes": [
+                                    *((prev.detail.get("changes") or []) if prev else []), entry]}))
+            out.append({"id": rec.id, **entry})
+    return out

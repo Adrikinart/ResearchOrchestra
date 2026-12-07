@@ -584,7 +584,14 @@ def export(study: Study, snapshot_id: str, *, title: str | None = None) -> tuple
     log, cell_map, obs_map = build_experimental_log(study, snap)
     log, scrubbed = scrub_log_text(log)
     venue = study.config.manuscript.venue
+    venue_files: list[tuple[str, Path]] = []
     if venue:
+        missing = [p for p in (venue.template, venue.guidelines, *venue.files) if not study.abs(p).exists()]
+        if missing:
+            raise ROError(f"venue {venue.name}: missing {missing}",
+                          hint="add the venue's template, guidelines and files, or set manuscript.venue to null "
+                               "for an internal draft (researchorchestra.yaml)")
+        venue_files = _venue_files(study, venue.files)
         guidelines = study.abs(venue.guidelines).read_text()
         template = study.abs(venue.template).read_text()
         template_source = f"venue template {venue.template} (copied verbatim)"
@@ -599,6 +606,7 @@ def export(study: Study, snapshot_id: str, *, title: str | None = None) -> tuple
     inputs_digest = digest_obj({
         "idea": idea, "log": log, "guidelines": guidelines, "template": template,
         "figures": [(f.id, sha256_file(study.snapshot_dir(snapshot_id) / f.image)) for f in figures],
+        **({"venue_files": [(rel, sha256_file(src)) for rel, src in venue_files]} if venue_files else {}),
     })
     export_digest = digest_obj({"snapshot": snapshot_id, "snapshot_digest": snap.content_digest,
                                 "paperorchestra": po_rev, "inputs": inputs_digest})
@@ -636,6 +644,9 @@ def export(study: Study, snapshot_id: str, *, title: str | None = None) -> tuple
             (inp / "figures").mkdir(exist_ok=True)
             for f in figures:
                 shutil.copy2(study.snapshot_dir(snapshot_id) / f.image, inp / "figures" / Path(f.image).name)
+            for rel, src in venue_files:
+                (inp / "venue" / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, inp / "venue" / rel)
             sdir = study.snapshot_dir(snapshot_id)
             v = run_script([str(paths["validate"]), "--workspace", str(ws)])
             d = run_script([str(paths["density"]), "--idea", str(inp / "idea.md"), "--log",
@@ -855,6 +866,20 @@ def paperbanana_checks(study: Study) -> list[dict]:
     return checks
 
 
+def _venue_files(study: Study, entries: list[str]) -> list[tuple[str, Path]]:
+    """Expand the venue's files and folders into (path under inputs/venue/, source) pairs, sorted."""
+    out: dict[str, Path] = {}
+    for e in entries:
+        src = study.abs(e)
+        if src.is_dir():
+            for f in iter_files(src):
+                if not any(part.startswith(".") for part in f.relative_to(src).parts):
+                    out[f"{src.name}/{f.relative_to(src).as_posix()}"] = f
+        else:
+            out[src.name] = src
+    return sorted(out.items())
+
+
 def prepare_write_task(study: Study, ms_id: str):
     mdir = study.manuscript_dir(ms_id)
     em = read_json(mdir / "ro" / "export_manifest.json")
@@ -891,6 +916,16 @@ def prepare_write_task(study: Study, ms_id: str):
                    description="ResearchOrchestra claim registry (see handoff-protocol.md); headline claims flagged"),
     ]
     services = external_services_text(study)
+    venue = em.get("venue")
+    if venue:
+        profile_text = (f"Profile: as stated in `inputs/conference_guidelines.md` (venue {venue['name']}); "
+                        "follow its page limit and anonymity rules. Name skipped steps in your summary.")
+    else:
+        profile_text = "Profile: the internal draft uses `short-report` (see guidelines). Name skipped steps in your summary."
+    has_venue_files = any(k.startswith("inputs/venue/") for k in em["inputs"])
+    venue_compile = ("\n   The venue's style files are in `inputs/venue/` (read-only): copy them next to "
+                     "`drafts/paper.tex` and `final/paper.tex` before compiling; never edit them."
+                     if has_venue_files else "")
     body = f"""## How to run this stage
 
 1. Load `{skill_rel}` and follow it with `workspace/` = `{ws_rel}`. {SKILLS_ROOT_NOTE}
@@ -901,13 +936,13 @@ def prepare_write_task(study: Study, ms_id: str):
 3. The authoritative evidence is snapshot `{snap_id}`; `inputs/experimental_log.md` is its only numeric
    source. Rounded values and their raw origins are mapped in `{mrel}/ro/cell_map.json`; optional
    LaTeX macros for every cell are in `{mrel}/ro/result_macros.tex`.
-4. Profile: the internal draft uses `short-report` (see guidelines). Name skipped steps in your summary.
+4. {profile_text}
 5. Literature: only verified references (PaperOrchestra Step 3 verification). If web search is
    unavailable, use its degraded mode and leave explicit TODO markers instead of unverified citations.
 6. While writing, put each result claim on its own source line and append `% ro-claim: C###`.
    Record every claim in `{mrel}/ro/claims.yaml` with its evidence cells (format in
    `.researchorchestra/reference/handoff-protocol.md`). Mark the main results as `headline: true`.
-7. Compile with `latexmk -pdf` in `{ws_rel}/final` if LaTeX is available.
+7. Compile with `latexmk -pdf` in `{ws_rel}/final` if LaTeX is available.{venue_compile}
 
 {services}
 """
@@ -920,6 +955,9 @@ def prepare_write_task(study: Study, ms_id: str):
             "or `experiments/` (hash-checked on completion).",
             "Never invent, reconstruct or extrapolate numbers; every number must trace to experimental_log.md.",
             "Do not invent authors, affiliations, venues, deadlines or acknowledgements.",
+            *(["Double-blind venue: no author names, affiliations, acknowledgements, grant ids or links that "
+               "identify the authors, in the paper or in supplementary material."]
+              if venue and venue.get("anonymize", True) else []),
             "Do not claim statistical significance (none was computed).",
             "State that results are synthetic when the snapshot limitations say so.",
             "Writers may create drafts, figures and refinement snapshots only inside the workspace.",

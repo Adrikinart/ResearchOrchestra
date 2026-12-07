@@ -161,7 +161,7 @@ budget:
 manuscript:
   figure_backend: paperbanana      # default matplotlib; paperbanana needs it listed in paid_services
   paperbanana_python: ~/tools/PaperBanana/.venv/bin/python
-  venue: null                      # or {name, template, guidelines, anonymize} for a real venue
+  venue: null                      # or {name, template, guidelines, anonymize, files} for a real venue
 profile_settings: { ... }          # vision-attention: identities, coordinate system, fixation units
 ```
 Record the budget as your decision. `ro run` refuses to execute while the file differs from the
@@ -383,8 +383,8 @@ ro audit release ms-0001       # R1–R13, each reported separately
 ```
 **Paper ready** means `ro audit release` reports `release_ready`, plus your own reading of
 `manuscript/ms-0001/workspace/final/paper.pdf`. For a venue, configure `manuscript.venue` (template
-and guidelines are copied verbatim), then export again: this creates a new `ms-0002` and keeps
-`ms-0001`.
+and guidelines are copied verbatim; the style files listed under `files` are copied into
+`inputs/venue/`), then export again: this creates a new `ms-0002` and keeps `ms-0001`.
 
 ---
 

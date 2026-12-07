@@ -78,10 +78,17 @@ def project_status(study: Study) -> dict[str, Any]:
               "packet": study.rel(study.tasks_dir / t.id / "TASK.md")} for t in study.tasks()]
     props = [{"id": p.id, "title": p.title, "status": p.status, "experiment": p.resulting_experiment_id}
              for p in study.proposals()]
+    records = {}
+    for name, recs in (("questions", study.questions()), ("hypotheses", study.hypotheses()),
+                       ("findings", study.findings())):
+        counts: dict[str, int] = {}
+        for r in recs:
+            counts[r.status] = counts.get(r.status, 0) + 1
+        records[name] = dict(sorted(counts.items()))
     status = {
         "study": str(study.root), "project": study.config.project.model_dump(), "state_revision": st.revision,
         "active_snapshot": st.active_snapshot, "experiments": exps, "snapshots": snap_info,
-        "manuscripts": ms_info, "tasks": tasks, "proposals": props, "integrations": install,
+        "manuscripts": ms_info, "tasks": tasks, "proposals": props, "records": records, "integrations": install,
         "uncommitted_journal_entries": len(study.state.uncommitted_journal_entries()),
     }
     status["next_actions"] = next_actions(study, status)
@@ -142,7 +149,13 @@ def next_actions(study: Study, s: dict) -> list[str]:
         elif todo:
             acts.append(f"`ro run {e['id']}` ({', '.join(f'{v} {k}' for k, v in todo.items())})")
         elif runs.get("done") == e["total_runs"] and e["id"] not in snapped:
-            acts.append(f"`ro evidence freeze {e['id']}` (all runs complete, no current snapshot)")
+            on_active = [m["id"] for m in s["manuscripts"] if m["uses_active_snapshot"]]
+            if on_active:
+                acts.append(f"`ro evidence freeze {e['id']} --keep-active` (all runs complete, no current snapshot; "
+                            f"--keep-active keeps {s['active_snapshot']} active for {', '.join(on_active)}: "
+                            "a plain freeze makes the new snapshot active and their release check fails R3)")
+            else:
+                acts.append(f"`ro evidence freeze {e['id']}` (all runs complete, no current snapshot)")
     for sn in s["snapshots"]:
         if sn["active"] and sn["current"] and sn["scientific_review"] in ("not_reviewed", None):
             acts.append(f"record a scientific review: `ro evidence review {sn['id']} --verdict ... --reviewer ... "
@@ -243,6 +256,10 @@ def resume(study: Study) -> dict[str, Any]:
     out: dict[str, Any] = {"at": utcnow()}
     out["reconciled_attempts"] = reconcile(study)
     out["orphans"] = adopt_orphans(study)
+    from researchorchestra.research import reconcile_counters
+
+    with study.state.transaction("ro resume", "reconcile id counters") as st:
+        out["counters"] = reconcile_counters(study, st)
     out["staleness"] = refresh_staleness(study)
     s = project_status(study)
     out["next_actions"] = s["next_actions"]
@@ -271,6 +288,13 @@ def doctor(study: Study | None) -> dict[str, Any]:
         inst = verify_study_install(study.root)
         rep["study"] = str(study.root)
         rep["install"] = inst
+        venue = study.config.manuscript.venue
+        if venue:
+            missing = [p for p in (venue.template, venue.guidelines, *venue.files) if not study.abs(p).exists()]
+            rep["checks"].append({"check": f"venue files present ({venue.name})", "ok": True,
+                                  "warning": bool(missing),
+                                  "detail": f"missing {missing}: `ro manuscript export` stops until they exist"
+                                  if missing else None})
         for name, info in inst.items():
             if info.get("installed"):
                 rep["checks"].append({"check": f"{name} install intact", "ok": not info["problems"],

@@ -145,6 +145,9 @@ class ResearchQuestion(Record):
     scope: str = ""
     expected_contribution: str = ""
     status: Literal["open", "answered", "retired"] = "open"
+    status_history: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Recorded status changes, oldest first (at, from, to, by, kind, rationale); set only through ro")
     origin: dict[str, Any] = Field(default_factory=lambda: {"kind": "manual"})
     created_at: str
 
@@ -157,6 +160,9 @@ class Hypothesis(Record):
     predictions: list[str] = Field(default_factory=list)
     analysis_kind: AnalysisKind = AnalysisKind.confirmatory
     status: Literal["draft", "active", "retired"] = "active"
+    status_history: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Recorded status changes, oldest first (at, from, to, by, kind, rationale); set only through ro")
     label: Literal["hypothesis"] = "hypothesis"
     origin: dict[str, Any] = Field(default_factory=lambda: {"kind": "manual"})
     upstream_metadata: dict[str, Any] | None = None
@@ -526,6 +532,9 @@ class ReviewFinding(Record):
     affected_claims: list[str] = Field(default_factory=list)
     disagrees_with: list[str] = Field(default_factory=list)
     status: Literal["open", "addressed", "declined"] = "open"
+    status_history: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Recorded status changes, oldest first (at, from, to, by, kind, rationale); set only through ro")
     label: Literal["judgment"] = "judgment"
     created_at: str
 

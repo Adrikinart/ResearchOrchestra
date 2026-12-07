@@ -23,6 +23,8 @@ ro claims review <ms-id> C001 --verdict supported --reviewer "<name>" --kind hum
 ro proposal create <proposal.yaml>    # motivating_findings, hypothesis, comparison, datasets_splits,
                                       # metrics, estimated_resources {low/estimate/high}, expected_artifacts
 ro proposal decide P-001 --accept --by "<researcher>" --role researcher --rationale "..."
+ro review resolve F-001 F-002 --status addressed|declined|open --by "<name>" --kind agent|human --rationale "..."
+ro review resolve --from-file reviews/incoming/resolutions.yaml --by "<name>" --kind agent   # [{id, status, rationale}]
 ```
 
 ## Upstream workflow reference
@@ -38,4 +40,7 @@ Findings validate; each proposal cites findings; acceptance creates `experiments
 
 ## Recovery
 Record disagreements between passes with `disagrees_with` instead of overwriting earlier findings.
+A resolution is a labeled judgment, appended to the finding's `status_history`: an agent may mark a finding
+addressed only with a rationale that points to the change (file, commit or record); the researcher can
+reopen it (`--status open`).
 A separate review pass is not guaranteed independent reasoning; say so in the pass name or rationale.

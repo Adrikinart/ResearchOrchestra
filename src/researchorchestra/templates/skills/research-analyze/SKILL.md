@@ -20,6 +20,8 @@ ro task prepare analyze <snapshot-id>
 ro task complete <T-id>       # rejects any non-trivial number that is not a recorded cell value
 ro evidence review <snapshot-id> --verdict accepted|accepted_with_caveats|rejected \
    --reviewer "<researcher>" --kind human --rationale "..."   # the researcher's judgment
+ro question set-status q-001 --status answered|retired|open --by "<researcher>" --kind human --rationale "..."
+ro hypothesis set-status h-001 --status retired|active|draft --by "<researcher>" --kind human --rationale "..."
 ```
 
 ## Upstream workflow reference
@@ -37,3 +39,5 @@ Interpretation (labeled), Exploratory observations (labeled), Limitations, Propo
 
 ## Recovery
 If the analysis needs a number the snapshot lacks, write a proposal (`/research-review`), not the number.
+Answering a question or retiring a hypothesis is the researcher's judgment: prepare the `set-status` command
+with its rationale; a hypothesis status never says "supported" (support is argued in the analysis).

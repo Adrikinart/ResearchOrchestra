@@ -1,7 +1,7 @@
 # Resume, invalidation and corrections
 
 ## Resume (`ro resume`)
-`ro resume` never re-executes completed runs. It performs four steps:
+`ro resume` never re-executes completed runs. It performs five steps:
 
 1. **Reconciles attempts left `running`.** The recorded process must match PID, start time (from
    `/proc/<pid>/stat`), boot id and host; a bare PID is never trusted.
@@ -11,8 +11,11 @@
 2. **Adopts published-but-unrecorded artifacts.** A crash after the atomic rename of a snapshot or
    manuscript, but before the state update, is detected. The snapshot is re-verified against its
    `MANIFEST.json` before adoption. Unpublished `.staging-*` directories are removed.
-3. **Refreshes staleness** of snapshots and exports.
-4. **Lists the next valid actions.**
+3. **Raises lagging id counters** (experiments, questions, hypotheses, findings, proposals, decisions,
+   tasks) to the highest record on disk, so that no new id can collide with an existing record. It
+   never lowers a counter.
+4. **Refreshes staleness** of snapshots and exports.
+5. **Lists the next valid actions.**
 
 `ro run <exp>` after an interruption executes only runs without a current valid attempt. A new
 attempt after a failure or interruption carries `retry_of`. `max_attempts_per_run` limits retries
@@ -53,6 +56,25 @@ marked stale too. Unrelated experiments, snapshots and manuscripts are untouched
 - Excluding a bad run: `ro attempt exclude <exp> <attempt> --reason ... --by ...`. It disappears from
   summaries, stays in the run-accounting table and records, and a re-freeze produces a new snapshot.
 - Repeating an import, freeze or export with unchanged content is idempotent (same id, nothing written).
+
+## The active snapshot
+Release condition R3 requires a manuscript's snapshot to be current **and** the active one.
+- `ro evidence freeze` makes a new snapshot active. To freeze other experiments without moving it, use
+  `ro evidence freeze <exp> --keep-active`. The output names any manuscript whose snapshot is no
+  longer active, and `ro status` suggests `--keep-active` when a manuscript uses the active snapshot.
+- `ro evidence activate <ev-id> --by ... --rationale ...` makes a verified, current snapshot active.
+  Each change is recorded (state item `evidence:active_snapshot`, `history.jsonl`).
+
+## Status of questions, hypotheses and findings
+Statuses change only through `ro`, and every change is a labeled judgment with who, kind (human or
+agent) and rationale. It is appended to the record's `status_history` and recorded in state, so the
+earlier status stays visible.
+- `ro review resolve F-001 ... --status addressed|declined|open` (or `--from-file` with a list of
+  `{id, status, rationale}`). A batch is checked in full before anything is written.
+- `ro question set-status q-001 --status answered|retired|open`
+- `ro hypothesis set-status h-001 --status draft|active|retired`. A status never says that a
+  hypothesis is supported; that is argued in the analysis.
+- `ro status` counts each record type by status.
 
 ## Concurrency
 All state and evidence mutations are serialized by the project lock. Parallel agent tasks write to
