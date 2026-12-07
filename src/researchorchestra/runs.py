@@ -6,8 +6,11 @@ from __future__ import annotations
 import contextlib
 import copy
 import os
+import shutil
+import socket
 import sys
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -282,6 +285,10 @@ def preflight(study: Study, defn: ExperimentDefinition) -> list[str]:
     elif (defn.origin or {}).get("kind") != "nanoresearch_import":
         problems += [f"{m} does not exist; write the experiment code first (`ro task prepare implement {defn.id}`, "
                      f"then `/research-implement {defn.id}`)" for m in missing_code(study, defn)]
+        py = study.config.execution.python
+        if "{python}" in defn.command.argv and not (shutil.which(py) if not Path(py).is_absolute()
+                                                    else Path(py).exists()):
+            problems.append(f"execution.python {py} not found; create the environment first")
     problems += check_definition_budget(study, defn)
     if (defn.origin or {}).get("kind") == "nanoresearch_import":
         problems.append(
@@ -583,6 +590,18 @@ def execute_experiment(study: Study, exp_id: str, conditions: list[str] | None =
 # ======================================================================= reconciliation
 
 
+def _past_hard_limit(study: Study, defn: ExperimentDefinition, att: RunAttempt) -> bool:
+    """True when the bounded executor would already have killed this attempt (timeout + kill grace + margin)."""
+    if not att.started_at:
+        return True
+    try:
+        started = datetime.fromisoformat(att.started_at.replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    limit = defn.resources.timeout_seconds + study.config.execution.kill_grace_seconds + 300
+    return (datetime.now(UTC) - started).total_seconds() > limit
+
+
 def reconcile(study: Study) -> list[dict]:
     """Reconcile attempts left in 'running' with the recorded process identity.
 
@@ -597,6 +616,13 @@ def reconcile(study: Study) -> list[dict]:
                 continue
             if process_alive(att.process):
                 changes.append({"attempt": att.id, "action": "still_running", "process": att.process})
+                continue
+            other_host = (att.process or {}).get("host")
+            if other_host and other_host != socket.gethostname() and not _past_hard_limit(study, defn, att):
+                # e.g. started on a GPU node and checked from a login node: cannot verify, must not mark dead
+                changes.append({"attempt": att.id, "action": "running_on_other_host", "host": other_host,
+                                "note": f"cannot verify from {socket.gethostname()}; run `ro resume` on {other_host} "
+                                        "or wait for the run's time limit"})
                 continue
             res_dir = study.attempt_results_dir(defn.id, att.run_key, att.id)
             outs = [_artifact(study, f, "output present at reconciliation (untrusted)")

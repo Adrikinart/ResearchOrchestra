@@ -9,6 +9,7 @@ directories, marks stale work, and lists the next valid actions.
 from __future__ import annotations
 
 import shutil
+from pathlib import Path
 from typing import Any
 
 from researchorchestra.errors import ROError
@@ -321,7 +322,13 @@ def doctor(study: Study | None) -> dict[str, Any]:
         import subprocess as _sp
 
         py = study.config.execution.python
-        probe = _sp.run([py, "-c", "import jsonschema, Levenshtein"], capture_output=True, text=True)
+        py_found = shutil.which(py) if not Path(py).is_absolute() else (py if Path(py).exists() else None)
+        rep["checks"].append({"check": "execution.python exists (runs your experiment code)", "ok": True,
+                              "warning": not py_found, "detail": py_found or
+                              f"{py} not found yet; create that environment before `/research-implement` and "
+                              "`ro run` (it is not needed for ideation and planning)"})
+        probe = _sp.run([py, "-c", "import jsonschema, Levenshtein"], capture_output=True, text=True) \
+            if py_found else _sp.CompletedProcess([py], 127, "", "interpreter not found")
         rep["checks"].append({"check": "PaperOrchestra helper deps (jsonschema, python-Levenshtein) importable by "
                                        "execution.python", "ok": True, "warning": probe.returncode != 0,
                               "detail": None if probe.returncode == 0 else

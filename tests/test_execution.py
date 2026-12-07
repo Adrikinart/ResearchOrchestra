@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import time
+from datetime import UTC
 from pathlib import Path
 
 import pytest
@@ -266,3 +267,48 @@ def test_attempt_ids_keep_condition_ids_intact(study):
     execute_experiment(study, exp)
     ids = sorted(a.id for a in study.attempts(exp))
     assert ids == [f"{exp}.base.s0.a1", f"{exp}.temp-scaling-val.s0.a1"]
+
+
+def test_run_on_another_host_is_not_marked_interrupted_within_its_time_limit(study):
+    """Cluster use: a run started on a GPU node and checked from the login node (shared filesystem)."""
+    from datetime import datetime, timedelta
+
+    from researchorchestra.schemas.records import AttemptProvenance, RunAttempt
+
+    exp = setup_toy(study, toy_definition(seeds=[0], timeout=60))
+
+    def remote_attempt(started: datetime) -> RunAttempt:
+        return RunAttempt(id=f"{exp}.base.s0.a1", experiment_id=exp, condition_id="base", seed=0, run_key="base-s0",
+                          attempt_number=1, argv=["x"], cwd=".", status="running",
+                          started_at=started.isoformat().replace("+00:00", "Z"),
+                          process={"pid": 4242, "start_ticks": 1, "boot_id": "other-boot", "host": "GPU-NODE-X"},
+                          provenance=AttemptProvenance(category="fresh_execution", data_nature="synthetic"))
+
+    now = datetime.now(UTC)
+    att = remote_attempt(now)
+    study.save_json(study.attempt_path(exp, att.id), att)
+    changes = reconcile(study)
+    assert changes[0]["action"] == "running_on_other_host" and changes[0]["host"] == "GPU-NODE-X"
+    assert study.attempt(exp, att.id).status == "running"
+    rep = {r["run_key"]: r for r in execute_experiment(study, exp)}
+    assert rep["base-s0"]["action"] == "skipped_running"  # no duplicate launch from the login node
+    # past timeout + kill grace + margin the executor would have killed it: safe to mark interrupted
+    att = remote_attempt(now - timedelta(hours=2))
+    study.save_json(study.attempt_path(exp, att.id), att)
+    assert reconcile(study)[0]["action"] == "marked_interrupted"
+
+
+def test_missing_interpreter_warns_in_doctor_and_blocks_runs(tmp_path):
+    """A study may be created before its experiment environment exists (found while setting up a GPU study)."""
+    from researchorchestra.project import Study
+    from researchorchestra.runs import preflight
+    from researchorchestra.scaffold import init_study
+    from researchorchestra.status import doctor
+
+    missing = str(tmp_path / "envs" / "not-yet" / "bin" / "python")
+    init_study(tmp_path / "s", name="s", python=missing, install_integrations=False)
+    st = Study(tmp_path / "s")
+    chk = next(c for c in doctor(st)["checks"] if c["check"].startswith("execution.python exists"))
+    assert chk["warning"] and "not found yet" in chk["detail"]
+    exp = setup_toy(st)
+    assert any("execution.python" in p and "not found" in p for p in preflight(st, st.definition(exp)))
