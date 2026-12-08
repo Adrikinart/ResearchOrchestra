@@ -17,6 +17,7 @@ from researchorchestra.evidence import snapshot_freshness, verify_snapshot
 from researchorchestra.project import Study
 from researchorchestra.runs import experiment_summary, missing_code, plan_runs, reconcile, stale_reason
 from researchorchestra.state import StageItem
+from researchorchestra.tasks import changed_outputs
 from researchorchestra.upstream import verify_study_install
 from researchorchestra.util import make_writable, read_json, sha256_file, utcnow
 
@@ -74,8 +75,14 @@ def project_status(study: Study) -> dict[str, Any]:
                           else "inputs changed since the last valid attempt"})
         summ["stale_runs"] = stale
         exps.append(summ)
-    tasks = [{"id": t.id, "kind": t.kind, "title": t.title, "status": t.status,
-              "packet": study.rel(study.tasks_dir / t.id / "TASK.md")} for t in study.tasks()]
+    tasks = []
+    for t in study.tasks():
+        entry = {"id": t.id, "kind": t.kind, "title": t.title, "status": t.status,
+                 "packet": study.rel(study.tasks_dir / t.id / "TASK.md")}
+        changed = changed_outputs(study, t)
+        if changed:
+            entry["outputs_changed_since_validation"] = changed
+        tasks.append(entry)
     props = [{"id": p.id, "title": p.title, "status": p.status, "experiment": p.resulting_experiment_id}
              for p in study.proposals()]
     records = {}
@@ -135,6 +142,9 @@ def next_actions(study: Study, s: dict) -> list[str]:
         if t["status"] in ("awaiting_agent", "failed_validation"):
             acts.append(f"agent task {t['id']} ({t['kind']}) is {t['status']}: follow {t['packet']}, "
                         f"then `ro task complete {t['id']}`")
+        elif t.get("outputs_changed_since_validation"):
+            acts.append(f"`ro task complete {t['id']}` ({t['kind']}): edited after validation, check again: "
+                        + ", ".join(t["outputs_changed_since_validation"]))
     acts += _nanoresearch_chain_actions(study, s)
     snapped = set()
     for sn in s["snapshots"]:

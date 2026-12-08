@@ -116,11 +116,44 @@ def create_task(study: Study, *, kind: str, title: str, stage_item: str, depends
     return task
 
 
+# Task kinds whose outputs no later gate reads again: an analysis is traced to snapshot cells only when its task
+# completes. Later edits of other kinds are caught elsewhere: code and configs by run fingerprints (implement),
+# drafts by `ro experiment add` (plan), manuscripts by `ro audit` and the release hashes (write).
+RECHECK_ON_EDIT = frozenset({"research.analyze"})
+
+
+def changed_outputs(study: Study, task) -> list[str]:
+    """Outputs of a completed task of a RECHECK_ON_EDIT kind that changed or disappeared after its validation."""
+    if task.status != "completed" or not task.completion or task.kind not in RECHECK_ON_EDIT:
+        return []
+    out = []
+    for path, digest in (task.completion.get("outputs") or {}).items():
+        p = study.abs(path)
+        if not p.is_file() or sha256_file(p) != digest:
+            out.append(path)
+    return out
+
+
 def complete_task(study: Study, task_id: str, *, completed_by: str = "host Claude Code session") -> dict[str, Any]:
+    """Validate a task's outputs. A completed analysis whose output was edited afterwards (RECHECK_ON_EDIT) is
+    validated again: the earlier completion is kept in ``completion["previous"]``, and a failed re-check sets
+    ``failed_validation``."""
     task = study.task(task_id)
-    if task.status in ("completed", "cancelled", "superseded"):
+    if task.status in ("cancelled", "superseded"):
         return {"task": task_id, "status": task.status, "note": "already finalized; nothing to do"}
+    changed: list[str] = []
+    if task.status == "completed":
+        changed = changed_outputs(study, task)
+        if not changed:
+            return {"task": task_id, "status": task.status,
+                    "note": "already finalized; outputs unchanged since validation"}
+    previous: list[dict] = []
+    if task.completion:  # earlier checks (failed ones, or a completion before an edit) stay on record
+        earlier = dict(task.completion)
+        previous = earlier.pop("previous", []) + [earlier]
     report: dict[str, Any] = {"task": task_id, "kind": task.kind, "checked_at": utcnow(), "problems": []}
+    if changed:
+        report["revalidated_changed_outputs"] = changed
     for o in task.expected_outputs:
         p = study.abs(o.path)
         if o.required and not p.exists():
@@ -145,6 +178,8 @@ def complete_task(study: Study, task_id: str, *, completed_by: str = "host Claud
     report["outputs"] = outputs
     report["passed"] = not report["problems"]
     task.completion = {**report, "completed_by": completed_by}
+    if previous:
+        task.completion["previous"] = previous
     task.status = "completed" if report["passed"] else "failed_validation"
     with study.state.transaction("ro task complete", f"complete {task_id}") as st:
         study.save_json(study.task_path(task_id), task)

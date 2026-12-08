@@ -299,7 +299,16 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   starts a comment, so every number after "95%" on a line of `analysis.md` went unchecked.
   - `extract_numbers(..., latex=False)` reads Markdown, and the `research.analyze` validator uses it.
   - Manuscripts keep the LaTeX reading.
-- **Verification:** 104/104 tests pass.
+- **An analysis edited after its task completed was never checked again.** `ro task complete` answered
+  "already finalized", and `ro status` did not show the edit. The study's ev-0007 analysis had been edited
+  that way.
+  - The recorded output digest is now compared for `research.analyze` tasks (`tasks.RECHECK_ON_EDIT`).
+    `ro status` lists an edited analysis as a next action (`outputs_changed_since_validation` in the JSON),
+    and `ro task complete` validates it again.
+  - Every earlier check is kept in `completion["previous"]`. A failed re-check sets `failed_validation`.
+  - Other task kinds are re-checked elsewhere: implement by run fingerprints, plan by `ro experiment add`,
+    write by `ro audit` and the release hashes.
+- **Verification:** 105/105 tests pass, and ruff is clean.
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |

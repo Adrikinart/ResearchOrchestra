@@ -350,3 +350,34 @@ def test_number_check_skips_ids_references_and_years_but_not_quantities():
         ("2018", "number", False), ("2018", "number", False), ("0.76", "number", False), ("0.90", "number", False)]
     # LaTeX: the comment after an unescaped % is still dropped
     assert [n["raw"] for n in extract_numbers(r"CC 0.3313 % was 0.2999")] == ["0.3313"]
+
+
+def test_an_analysis_edited_after_validation_is_listed_and_checked_again(study):
+    from researchorchestra.research_tasks import prepare
+    from researchorchestra.tasks import complete_task
+
+    exp = setup_toy(study)
+    execute_experiment(study, exp)
+    snap, _ = freeze(study, [exp])
+    t = prepare(study, "analyze", snap.id)
+    out = study.abs(t.related["output"])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("# Analysis\n\nInterpretation (labeled): the variant differs from the baseline.\n")
+    assert complete_task(study, t.id)["passed"]
+    assert "unchanged since validation" in complete_task(study, t.id)["note"]
+
+    # an edit after validation is listed as a next action ...
+    out.write_text(out.read_text() + "\nThe score was 0.123456 higher (not a recorded value).\n")
+    st = project_status(study)
+    assert [x for x in st["tasks"] if x["id"] == t.id][0]["outputs_changed_since_validation"] == [t.related["output"]]
+    assert any(f"`ro task complete {t.id}`" in a and "edited after validation" in a for a in st["next_actions"])
+    # ... and checked again: the unrecorded number fails, and the earlier completion is kept
+    rep = complete_task(study, t.id)
+    assert not rep["passed"] and any("0.123456" in p for p in rep["problems"])
+    task = study.task(t.id)
+    assert task.status == "failed_validation" and task.completion["previous"][0]["passed"]
+    assert task.completion["revalidated_changed_outputs"] == [t.related["output"]]
+    # fixing the edit completes the task again
+    out.write_text(out.read_text().replace("0.123456 higher (not a recorded value)", "higher"))
+    assert complete_task(study, t.id)["passed"] and study.task(t.id).status == "completed"
+    assert [c["passed"] for c in study.task(t.id).completion["previous"]] == [True, False]

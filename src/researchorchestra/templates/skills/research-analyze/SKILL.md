@@ -38,6 +38,8 @@ Interpretation (labeled), Exploratory observations (labeled), Limitations, Propo
 `ro task complete` passes (numeric traceability). Scientific review is a separate recorded judgment.
 
 ## Recovery
+An analysis edited after its task completed is listed by `ro status`. Run `ro task complete <T-id>` again
+to re-check its numbers; earlier checks stay in the task record.
 If the analysis needs a number the snapshot lacks, write a proposal (`/research-review`), not the number.
 Answering a question or retiring a hypothesis is the researcher's judgment: prepare the `set-status` command
 with its rationale; a hypothesis status never says "supported" (support is argued in the analysis).
