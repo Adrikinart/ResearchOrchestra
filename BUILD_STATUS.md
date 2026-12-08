@@ -332,6 +332,8 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
 - `ro task complete` on a finalized task whose outputs were edited no longer says "unchanged": it lists the edited
   outputs and where they are checked (plan drafts by `ro experiment add`, code by run fingerprints, manuscripts by
   `ro audit`). Found when a Sal3DGS protocol was revised after its plan task (study T-0041).
+- The number check reads the typographic minus sign (U+2212) as a minus: "−0.1457" in Markdown is the recorded
+  -0.1457, not 0.1457. An en dash between numbers stays a range (ev-0012 analysis).
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |

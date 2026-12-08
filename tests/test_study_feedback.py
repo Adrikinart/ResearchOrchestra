@@ -350,6 +350,9 @@ def test_number_check_skips_ids_references_and_years_but_not_quantities():
         "CC 0.3313, mean -0.1526, 95% CI, over 2018 Gaussians, N 2018, CC 0.76-0.90", latex=False)] == [
         ("0.3313", "number", False), ("-0.1526", "number", False), ("95%", "number", False),
         ("2018", "number", False), ("2018", "number", False), ("0.76", "number", False), ("0.90", "number", False)]
+    # the typographic minus sign (U+2212) is a minus sign; an en dash between numbers stays a range
+    assert [n["value"] for n in extract_numbers("ΔCC \u22120.1457 [\u22120.1608, \u22120.1306], CC 0.76\u20130.90",
+                                                latex=False)] == [-0.1457, -0.1608, -0.1306, 0.76, 0.90]
     # LaTeX: the comment after an unescaped % is still dropped
     assert [n["raw"] for n in extract_numbers(r"CC 0.3313 % was 0.2999")] == ["0.3313"]
 

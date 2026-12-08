@@ -103,6 +103,7 @@ def extract_numbers(text: str, macros: dict[str, str] | None = None, latex: bool
     not the start of a comment, so numbers after it on the line are still checked."""
     if macros:
         text = re.sub(r"\\(ro[A-Za-z]+)\b", lambda m: macros.get(m.group(1), m.group(0)), text)
+    text = text.replace("\u2212", "-")  # the typographic minus sign: "−0.1457" is the recorded -0.1457
     # strip the comment part of a LaTeX line (unescaped %) before parsing numbers
     if latex:
         text = re.split(r"(?<!\\)%", text, maxsplit=1)[0]
