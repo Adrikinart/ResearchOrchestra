@@ -648,10 +648,17 @@ def _write_snapshot_dir(study, staging: Path, snap_id: str, sel: dict, tables: l
                       [r.model_dump(mode="json") for r in sel["records"]])
     atomic_write_json(staging / "records" / "aggregates.json", [r.model_dump(mode="json") for r in aggs])
     for att in sel["included"]:
+        out_root = study.attempt_results_dir(att.experiment_id, att.run_key, att.id) / "outputs"
         for ref in att.outputs:
             src = study.abs(ref.path)
             if (ref.bytes or 0) <= limit:
-                dst = staging / "raw" / att.id / src.name
+                # Keep the output tree: same-named files in different folders (attn/i/x.npz, attn/ii/x.npz) must not
+                # overwrite each other in the snapshot.
+                try:
+                    rel = src.relative_to(out_root)
+                except ValueError:
+                    rel = Path(src.name)
+                dst = staging / "raw" / att.id / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
             else:

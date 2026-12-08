@@ -47,6 +47,10 @@ TOY_PROGRAM = textwrap.dedent('''
         metrics.append({"name": "aux", "value": value * 2, "split": "val", "n_units": 5})
     json.dump({"schema": "researchorchestra.run_metrics/1", "metrics": metrics}, open(os.path.join(out, "metrics.json"), "w"))
     open(os.path.join(out, "predictions.csv"), "w").write("i,y\\n0,1\\n")
+    if mode == "nested":
+        for sub in ("a", "b"):
+            os.makedirs(os.path.join(out, sub), exist_ok=True)
+            open(os.path.join(out, sub, "x.txt"), "w").write(sub)
 ''')
 
 

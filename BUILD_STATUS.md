@@ -343,6 +343,10 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   action says when no decision is recorded yet. `ro decide protocol` now says what the decision does to the runs. Run
   fingerprints hold the protocol file, not the decision, so a retrospective decision makes no run stale. The old
   message said "affected runs are stale" in every case.
+- `ro evidence freeze` keeps each attempt's output tree under `raw/<attempt>/`. It used to copy every output to
+  `raw/<attempt>/<file name>`, so same-named files in different folders overwrote each other: in study ev-0011,
+  `bimba.npz` was arm (iii)'s file and 21 of 32 arm (ii) channel files were missing. They were still pinned by hash in
+  the attempt records (finding F-101). Snapshots frozen before this fix keep their layout.
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |

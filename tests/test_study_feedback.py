@@ -172,6 +172,18 @@ def test_status_lists_missing_review_steps_and_undecided_protocols(study):
     assert all(p.status == "done" for p in plan_runs(study, study.definition(a)))  # a decision stales no run
 
 
+def test_freeze_keeps_the_output_tree_of_same_named_files(study):
+    conds = [{"id": "base", "label": "Baseline", "role": "baseline", "description": "base",
+              "config_overrides": {"base": 1.0, "mode": "nested"}}]
+    a = setup_toy(study, toy_definition(conditions=conds, seeds=[0]))
+    execute_experiment(study, a)
+    snap, _ = freeze(study, [a])
+    att = study.attempts(a)[0]
+    raw = study.p("evidence") / snap.id / "raw" / att.id
+    assert (raw / "a" / "x.txt").read_text() == "a" and (raw / "b" / "x.txt").read_text() == "b"
+    assert (raw / "metrics.json").is_file()
+
+
 @pytest.mark.upstream
 def test_venue_files_are_copied_hashed_and_named_in_the_write_packet(po_study):
     from researchorchestra.adapters import paperorchestra as po
