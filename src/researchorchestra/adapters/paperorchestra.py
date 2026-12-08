@@ -505,22 +505,49 @@ _PAREN_CITATION = re.compile(r"\s*\([^()\n]*\bet al\.[^()\n]*\)", re.I)
 _BARE_CITATION = re.compile(r"\b[A-Z][\w'\-]+(?:\s+(?:and|&)\s+[A-Z][\w'\-]+)?\s+et al\."
                             r"(?:\s*\(\d{4}[a-z]?\)|,?\s+\d{4}[a-z]?)?")
 _URL = re.compile(r"https?://\S+|www\.\S+", re.I)
+_NUMBERED_REF = re.compile(r"\b(?:Table|Tab\.|Figure|Fig\.)\s*~?\d+", re.I)
+_ET_AL = re.compile(r"\s+et al\.", re.I)
 CITATION_NOTE = " (literature reference omitted in this log; see the protocol)"
 
 
+def _scrub_table_row(line: str) -> tuple[str, int]:
+    """In a table row, drop 'et al.' from label cells ('Wang et al. 2018 (16 objects)' -> 'Wang 2018 (16 objects)'):
+    a dataset or condition named after its authors keeps its name, without the citation form. Only the text inside
+    label cells changes, so the cell map (log line and column) still holds."""
+    if "et al." not in line.lower():
+        return line, 0
+    cells = line.split("|")
+    n = 0
+    for i, c in enumerate(cells):
+        c2, k = _ET_AL.subn("", c)
+        cells[i], n = c2, n + k
+    return "|".join(cells), n
+
+
 def scrub_log_text(md: str) -> tuple[str, int]:
-    """Replace author citations and URLs in study-authored prose (metric definitions, descriptions) rendered
-    into the experimental log. The log must not carry citations: PaperOrchestra's literature step adds them
-    after verification. Table rows and provenance comments are left untouched (cell-map line numbers hold)."""
+    """Replace author citations, URLs and numbered references to a cited work's figures or tables (on a line where a
+    citation was replaced) in study-authored prose (metric definitions, descriptions) rendered into the experimental
+    log. The log must not carry citations: PaperOrchestra's literature step adds them after verification; and a
+    "Fig. 15" in the log would read as the manuscript's own numbering. A numbered reference on a line without a
+    citation is the log's own and still fails the strict checks. In table rows only label cells change ('X et al. 2018' -> 'X 2018'); provenance
+    comments are left untouched (cell-map line numbers and columns hold)."""
     out, n = [], 0
     for line in md.split("\n"):
-        if line.startswith("|") or line.startswith("<!--"):
+        if line.startswith("<!--"):
+            out.append(line)
+            continue
+        if line.startswith("|"):
+            line, a = _scrub_table_row(line)
+            n += a
             out.append(line)
             continue
         line, a = _PAREN_CITATION.subn(CITATION_NOTE, line)
         line, b = _BARE_CITATION.subn("a cited work" + CITATION_NOTE, line)
         line, c = _URL.subn("[URL omitted in this log; see the dataset manifest or protocol]", line)
-        n += a + b + c
+        d = 0
+        if a + b:   # a figure or table number on a line that cites another work is that work's numbering
+            line, d = _NUMBERED_REF.subn("[a cited work's figure or table; number omitted in this log]", line)
+        n += a + b + c + d
         out.append(line)
     return "\n".join(out), n
 

@@ -274,3 +274,19 @@ def test_log_scrubbing_and_header_rows_with_digits():
     problems = strict_log_checks(cleaned, [{"log_line": 11}])
     assert problems == []  # header row "ECE-15 (mean)" is not a data row
     assert any("log line 11" in p for p in strict_log_checks(cleaned, []))  # data rows still need cell-map entries
+
+
+def test_log_scrubbing_table_labels_and_figure_references():
+    """Found in a live export: a condition label 'Wang et al. 2018' in table rows, and 'the Fig. 15 CNN' of a cited
+    work in a metric definition."""
+    from researchorchestra.adapters.paperorchestra import LOG_HEADINGS, scrub_log_text, strict_log_checks
+
+    prose = "* **Evaluation Metrics:** b3 = CC of B3, Wang et al.'s model: the Fig. 15 CNN on normal renders."
+    row = "| Wang et al. 2018 (16 objects) | baseline | 37.85 |"
+    log = "\n".join(["# Experimental Log", "", LOG_HEADINGS[0], "", prose, "", LOG_HEADINGS[1], "",
+                     "| Condition | Role | PSNR (mean) |", "|---|---|---|", row, "", LOG_HEADINGS[2], ""])
+    cleaned, n = scrub_log_text(log)
+    lines = cleaned.split("\n")
+    assert n == 3 and "et al." not in cleaned and "Fig. 15" not in cleaned
+    assert lines[10] == "| Wang 2018 (16 objects) | baseline | 37.85 |"   # same line, same columns, value unchanged
+    assert strict_log_checks(cleaned, [{"log_line": 11}]) == []   # log lines count from 1

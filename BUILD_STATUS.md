@@ -409,3 +409,10 @@ V1 is complete. Optional, in `~/studies/tempscale-digits`:
    (rounds with papers + datasets, verified references, questions for the researcher, versioned idea, accept
    → q-001 + `research/literature/`); a paired-difference table in snapshots; a claim review sheet with batch
    review; PaperBanana diagrams with a paid-tier key.
+
+- **Log scrubbing, table labels and cited figure numbers (2026-12-08).** A live export failed the strict log checks on
+  a condition label "Wang et al. 2018 (16 objects)" in table rows (rows were never scrubbed) and on "the Fig. 15 CNN"
+  of a cited work in a metric definition. `scrub_log_text` now drops "et al." inside table rows ("Wang 2018"; same
+  line and columns, so the cell map holds) and, on a prose line where a citation was replaced, replaces numbered
+  figure or table references with a neutral note. A numbered reference on a line without a citation is the log's own
+  and still fails. Test: `test_log_scrubbing_table_labels_and_figure_references`.
