@@ -316,6 +316,10 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
     in the base config and in the condition overrides (`runs.config_key_warnings`). `ro task complete` prints
     validator warnings.
   - The implement packet says to smoke-test with the JSON form.
+- **LIMITATIONS.md said the SD across seeds reflects "optimization variability only".** In the study's
+  exp-010 and exp-012, the seed also selects recorded upstream runs: other reconstructions, stored channels and
+  training targets (finding F-085). The fixed-split sentence now says the SD reflects what the run seed changes,
+  including any per-seed inputs. Snapshots that are already frozen keep their text.
 - **Verification:** 106/106 tests pass, and ruff is clean.
 
 ## Validation commands and outcomes (final run, 2026-12-02)

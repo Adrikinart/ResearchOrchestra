@@ -482,7 +482,9 @@ def _limitations(study: Study, sel: dict, extra: list[str]) -> list[str]:
                         "dataset, not variability over datasets.")
         elif split_mode(study, defn) == "fixed":
             lims.append(f"{exp_id}: {k} seed(s) per condition on one fixed data split; the reported SD across "
-                        "seeds reflects optimization variability only, not variability over datasets or splits.")
+                        "seeds reflects what the run seed changes (the optimization, and any per-seed inputs the "
+                        "code selects, such as recorded upstream runs of the same seed), not variability over "
+                        "datasets or splits.")
         else:
             lims.append(f"{exp_id}: {k} seed(s) per condition; the definition does not record whether the seed also "
                         "changes the data split, so the sources of the reported SD across seeds are not identified.")
