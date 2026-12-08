@@ -212,6 +212,36 @@ def stale_reason(old_parts: dict[str, str], new_parts: dict[str, str]) -> str:
 # ======================================================================= execution
 
 
+def json_key_changes(obj: Any, path: str = "") -> list[str]:
+    """Mappings with keys that are not strings (YAML integers, booleans, ...), one entry per mapping. A run
+    reads its config as resolved_config.json, where such keys arrive as strings, so `cfg["x"][0]` fails there."""
+    out: list[str] = []
+    if isinstance(obj, dict):
+        bad = [k for k in obj if not isinstance(k, str)]
+        if bad:
+            kinds = sorted({type(k).__name__ for k in bad})
+            out.append(f"{path or '<top>'} ({len(bad)} {'/'.join(kinds)} key{'s' if len(bad) > 1 else ''})")
+        for k, v in obj.items():
+            out += json_key_changes(v, f"{path}.{k}" if path else str(k))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            out += json_key_changes(v, f"{path}[{i}]")
+    return out
+
+
+def config_key_warnings(study: Study, defn: ExperimentDefinition) -> list[str]:
+    found: list[str] = []
+    if defn.config and study.abs(defn.config).is_file():
+        loaded = read_structured(study.abs(defn.config))
+        found += [f"{defn.config}: {k}" for k in json_key_changes(loaded)]
+    for c in defn.conditions:
+        found += [f"condition {c.id} config_overrides: {k}" for k in json_key_changes(c.config_overrides or {})]
+    if not found:
+        return []
+    return [f"non-string config keys: {', '.join(found)}. The run reads {{config}} as resolved_config.json, where "
+            "these keys arrive as strings; read them with str()/int() in the code, or use string keys"]
+
+
 def _resolve_config(study: Study, defn: ExperimentDefinition, condition_id: str, seed: int) -> dict[str, Any]:
     base: dict[str, Any] = {}
     if defn.config:

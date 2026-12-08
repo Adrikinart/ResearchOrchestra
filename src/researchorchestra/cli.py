@@ -612,7 +612,8 @@ def task_complete(task_id: str = typer.Argument(...), as_json: bool = JsonOpt) -
         _emit(rep, as_json, f"{task_id}: {rep.get('note')}")
         return
     _emit(rep, as_json, f"{task_id}: machine validation {'PASSED (scientific review is separate)' if rep['passed'] else 'FAILED'}"
-                        + "".join(f"\n  - {p}" for p in rep["problems"]))
+                        + "".join(f"\n  - {p}" for p in rep["problems"])
+                        + "".join(f"\n  warning: {w}" for w in (rep.get("kind_checks") or {}).get("warnings", [])))
     _fail_if(not rep["passed"], 2)
 
 

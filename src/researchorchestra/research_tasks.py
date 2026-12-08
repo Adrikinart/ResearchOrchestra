@@ -95,7 +95,9 @@ def prepare(study: Study, kind: str, target: str | None = None) -> Any:
                          "Write the run-metrics contract file (see data-contracts.md) to $RO_OUTPUT_DIR.",
                          "Never compute selection decisions on protected splits.",
                          "Do not execute full experiments here; use `ro run` afterwards. A quick smoke test "
-                         "outside `ro run` is fine; its outputs are not results."],
+                         "outside `ro run` is fine; its outputs are not results.",
+                         "`ro run` passes {config} as resolved_config.json (base config merged with the condition's "
+                         "overrides), so YAML integer keys arrive as strings: smoke-test with that JSON form."],
             completion_checks=["source paths exist; `ro` preflight for the experiment passes"],
             recovery=["address preflight problems and re-run `ro task complete`"],
             related={"experiment": defn.id})
@@ -193,7 +195,10 @@ def _v_plan(study: Study, task) -> dict:
 @register_validator("research.implement")
 def _v_impl(study: Study, task) -> dict:
     defn = study.definition(task.related["experiment"])
-    return {"problems": [f"preflight: {p}" for p in preflight(study, defn)]}
+    from researchorchestra.runs import config_key_warnings
+
+    return {"problems": [f"preflight: {p}" for p in preflight(study, defn)],
+            "warnings": config_key_warnings(study, defn)}
 
 
 @register_validator("research.analyze")

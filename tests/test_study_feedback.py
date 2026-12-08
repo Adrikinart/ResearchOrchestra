@@ -381,3 +381,19 @@ def test_an_analysis_edited_after_validation_is_listed_and_checked_again(study):
     out.write_text(out.read_text().replace("0.123456 higher (not a recorded value)", "higher"))
     assert complete_task(study, t.id)["passed"] and study.task(t.id).status == "completed"
     assert [c["passed"] for c in study.task(t.id).completion["previous"]] == [True, False]
+
+
+def test_non_string_config_keys_are_reported_because_runs_read_json(study, tmp_path):
+    """The study's exp-011 failed on cfg[...][seed]: YAML integer keys arrive as strings in resolved_config.json."""
+    from researchorchestra.research import add_experiment
+    from researchorchestra.runs import json_key_changes
+
+    assert json_key_changes({"a": {0: "x", 1: "y"}, "b": [{True: 1}], "c": {"0": 1}}) == [
+        "a (2 int keys)", "b[0] (1 bool key)"]
+    setup_toy(study)
+    (study.root / "configs" / "toy.yaml").write_text("base: 1.0\nmode: ok\nattempts:\n  0: a\n  1: b\n")
+    d = toy_definition(exp_id="exp-002")
+    f = tmp_path / "d.yaml"
+    f.write_text(dump_yaml(d))
+    _, warnings = add_experiment(study, f)
+    assert any("configs/toy.yaml: attempts (2 int keys)" in w and "resolved_config.json" in w for w in warnings)

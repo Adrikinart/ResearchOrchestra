@@ -109,6 +109,9 @@ def validate_definition_data(study: Study, data: dict[str, Any]) -> tuple[Experi
         warnings.append(f"protocol document {defn.protocol.path} does not exist yet")
     if not study.abs(defn.dataset.manifest).is_file():
         warnings.append(f"dataset manifest {defn.dataset.manifest} does not exist yet (ro data register)")
+    from researchorchestra.runs import config_key_warnings
+
+    warnings += config_key_warnings(study, defn)
     return defn, warnings
 
 

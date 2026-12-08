@@ -19,7 +19,8 @@ entry point that reads `--config` and writes `metrics.json`.
 ```bash
 ro task prepare implement <exp-id>
 ro experiment validate <exp-id>     # includes preflight: protocol, dataset hashes, budget, secrets
-# optional smoke test without recording results: run your entry point on a tiny config manually
+# optional smoke test without recording results: run your entry point on a tiny config manually,
+# in the form `ro run` passes it: JSON (resolved_config.json), where YAML integer keys are strings
 ro task complete <T-id>
 ```
 

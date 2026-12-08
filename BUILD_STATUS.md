@@ -308,7 +308,14 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   - Every earlier check is kept in `completion["previous"]`. A failed re-check sets `failed_validation`.
   - Other task kinds are re-checked elsewhere: implement by run fingerprints, plan by `ro experiment add`,
     write by `ro audit` and the release hashes.
-- **Verification:** 105/105 tests pass, and ruff is clean.
+- **A run reads its config as JSON, but smoke tests read the YAML.** The study's exp-011 s0 failed on
+  `cfg[...][seed]` after a passing smoke test. YAML integer keys arrive as strings in
+  `resolved_config.json`.
+  - `ro experiment add` and the `research.implement` check now warn about every mapping with non-string keys,
+    in the base config and in the condition overrides (`runs.config_key_warnings`). `ro task complete` prints
+    validator warnings.
+  - The implement packet says to smoke-test with the JSON form.
+- **Verification:** 106/106 tests pass, and ruff is clean.
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
