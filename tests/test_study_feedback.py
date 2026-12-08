@@ -399,3 +399,35 @@ def test_non_string_config_keys_are_reported_because_runs_read_json(study, tmp_p
     f.write_text(dump_yaml(d))
     _, warnings = add_experiment(study, f)
     assert any("configs/toy.yaml: attempts (2 int keys)" in w and "resolved_config.json" in w for w in warnings)
+
+
+def test_a_question_with_two_stubs_gets_one_plan_task_per_experiment(study, tmp_path):
+    """The study's q-002 led to exp-009 and exp-010; one plan task per question had one draft path for both."""
+    from researchorchestra.research_tasks import prepare
+    from researchorchestra.tasks import complete_task
+
+    setup_toy(study, toy_definition(seeds=[0]))
+    _findings(study, tmp_path, 1)
+    qid = add_question(study, "Which?", "why").id
+    stubs = []
+    for name in ("a", "b"):
+        prop = create_proposal(study, _proposal(tmp_path, name))
+        stubs.append(decide_proposal(study, prop.id, "accepted", "Researcher", "researcher", "go")["experiment"])
+    t1 = prepare(study, "plan", qid, experiment=stubs[0])
+    t2 = prepare(study, "plan", qid, experiment=stubs[1])
+    assert t1.related["draft"] != t2.related["draft"] and t1.stage_item != t2.stage_item
+    assert t1.related["draft"].endswith(f"{qid}-{stubs[0]}-definition.yaml")
+    assert any(f"id: {stubs[0]}" in c for c in t1.constraints)
+    with pytest.raises(ROError):
+        prepare(study, "plan", qid, experiment="exp-999")  # not a stub
+    # the draft must fill the stub it plans
+    body = toy_definition(seeds=[0])
+    body["id"] = stubs[1]
+    draft = study.abs(t1.related["draft"])
+    draft.parent.mkdir(parents=True, exist_ok=True)
+    draft.write_text(dump_yaml(body))
+    rep = complete_task(study, t1.id)
+    assert not rep["passed"] and any(f"id: {stubs[0]}" in p for p in rep["problems"])
+    body["id"] = stubs[0]
+    draft.write_text(dump_yaml(body))
+    assert complete_task(study, t1.id)["passed"]

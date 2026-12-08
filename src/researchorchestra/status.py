@@ -193,8 +193,9 @@ def next_actions(study: Study, s: dict) -> list[str]:
             acts.append(f"decide proposal {p['id']}: `ro proposal decide {p['id']} --accept|--reject ...`")
     for stub in s.get("definition_stubs", []):
         acts.append(f"complete the definition of {stub['experiment']} (accepted {stub['proposal']}, "
-                    f"{stub['decision']}): plan it with `/research-plan` (protocol, hypothesis, dataset), then "
-                    f"`ro experiment add <definition.yaml>` with `id: {stub['experiment']}`")
+                    f"{stub['decision']}): plan it with `/research-plan` (protocol, hypothesis, dataset; "
+                    f"`ro task prepare plan <question> --experiment {stub['experiment']}` when the question has "
+                    f"several stubs), then `ro experiment add <definition.yaml>` with `id: {stub['experiment']}`")
     return acts or ["nothing pending"]
 
 

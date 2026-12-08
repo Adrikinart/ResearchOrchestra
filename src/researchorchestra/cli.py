@@ -572,11 +572,16 @@ def manuscript_status(ms_id: str = typer.Argument(...), as_json: bool = JsonOpt)
 @task_app.command("prepare")
 def task_prepare(kind: str = typer.Argument(..., help="plan | implement | analyze | review-methodology | review-manuscript"),
                  target: str = typer.Argument(None, help="question / experiment / snapshot / manuscript id"),
+                 experiment: str = typer.Option(None, "--experiment",
+                                                help="plan only: the accepted stub to plan, when a question has "
+                                                     "several (one draft per experiment)"),
                  as_json: bool = JsonOpt) -> None:
     """Prepare an agent task packet (the stage is NOT executed by this command)."""
     from researchorchestra.research_tasks import prepare
 
-    t = prepare(_study(), kind, target)
+    if experiment and kind != "plan":
+        raise ROError("--experiment applies to plan tasks only")
+    t = prepare(_study(), kind, target, experiment=experiment)
     _emit(t.model_dump(mode="json"), as_json,
           f"prepared task {t.id} [{t.status}] — follow .researchorchestra/tasks/{t.id}/TASK.md, "
           f"then `ro task complete {t.id}`")

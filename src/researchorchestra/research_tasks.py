@@ -20,18 +20,30 @@ CONTRACTS = ".researchorchestra/reference/data-contracts.md"
 NR_REF = ".researchorchestra/vendor/nanoresearch/reference/.claude/commands"
 
 
-def prepare(study: Study, kind: str, target: str | None = None) -> Any:
+def prepare(study: Study, kind: str, target: str | None = None, experiment: str | None = None) -> Any:
     if kind == "plan":
         if not target:
             raise ROError("plan needs a question id (e.g. q-001)")
         q = study.question(target)
-        out = f"{study.config.paths.experiments}/_drafts/{q.id}-definition.yaml"
+        if experiment:  # one question, several accepted stubs: one plan task and one draft per experiment
+            from researchorchestra.research import accepted_stub
+
+            stub = accepted_stub(study, experiment)
+            if stub is None:
+                raise ROError(f"{experiment} has no accepted proposal stub (PROPOSAL_ACCEPTED.yaml)",
+                              hint="--experiment names an experiment id that an accepted proposal reserved")
+        out = (f"{study.config.paths.experiments}/_drafts/{q.id}-{experiment}-definition.yaml" if experiment
+               else f"{study.config.paths.experiments}/_drafts/{q.id}-definition.yaml")
         inputs = [ref(study, f"{study.config.paths.research}/questions/{q.id}.yaml", "research question")]
         instructions = [TaskInstruction(path=".claude/skills/research-plan/SKILL.md",
                                         description="ResearchOrchestra planning skill")]
         constraints = ["Declare protected splits, model-selection split, seeds and resource limits within budget.",
                        "Do not run experiments in this stage."]
         related: dict[str, Any] = {"question": q.id, "draft": out}
+        if experiment:
+            related["experiment"] = experiment
+            constraints.append(f"The draft fills the accepted stub {experiment} ({stub['proposal']}, "
+                               f"{stub['decision']}): set `id: {experiment}`.")
         imported = imported_plans_for_question(study, q.id)
         if imported:
             d = imported[0]
@@ -58,7 +70,9 @@ def prepare(study: Study, kind: str, target: str | None = None) -> Any:
         instructions += [TaskInstruction(path=POLICY, description="scientific policy"),
                          TaskInstruction(path=CONTRACTS, description="ExperimentDefinition contract")]
         return create_task(
-            study, kind="research.plan", title=f"Plan an experiment for {q.id}", stage_item=f"plan:{q.id}",
+            study, kind="research.plan",
+            title=f"Plan {experiment} for {q.id}" if experiment else f"Plan an experiment for {q.id}",
+            stage_item=f"plan:{q.id}:{experiment}" if experiment else f"plan:{q.id}",
             inputs=inputs, instructions=instructions,
             expected_outputs=[
                 TaskOutput(path=out, description="draft ExperimentDefinition (validated on completion)"),
@@ -175,6 +189,9 @@ def _v_plan(study: Study, task) -> dict:
     if p.exists():
         try:
             data = read_structured(p)
+            want_id = task.related.get("experiment")
+            if want_id and data.get("id") != want_id:
+                problems.append(f"draft must set id: {want_id} (the accepted stub this task plans)")
             data.setdefault("id", "exp-999")
             defn = ExperimentDefinition.model_validate(data)
             from researchorchestra.governance import check_definition_budget

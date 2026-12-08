@@ -320,7 +320,14 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   exp-010 and exp-012, the seed also selects recorded upstream runs: other reconstructions, stored channels and
   training targets (finding F-085). The fixed-split sentence now says the SD reflects what the run seed changes,
   including any per-seed inputs. Snapshots that are already frozen keep their text.
-- **Verification:** 106/106 tests pass, and ruff is clean.
+- **One plan task per question.** The study's q-002 led to two accepted stubs, exp-009 and exp-010. The
+  plan task had one draft path and one stage item for both.
+  - New: `ro task prepare plan <q> --experiment exp-NNN`. It writes the draft to
+    `_drafts/<q>-<exp>-definition.yaml` with stage item `plan:<q>:<exp>`, and tells the agent to set
+    `id: exp-NNN`.
+  - On completion, a draft with another id is refused. An id that no accepted stub reserved is refused.
+  - The stub next action names the option.
+- **Verification:** 107/107 tests pass, and ruff is clean.
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |

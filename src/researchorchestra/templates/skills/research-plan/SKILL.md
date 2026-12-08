@@ -17,6 +17,7 @@ Produce an explicit, budget-compliant experiment plan before any code runs.
 ## CLI operations
 ```bash
 ro task prepare plan q-001                       # packet: .researchorchestra/tasks/T-*/TASK.md
+ro task prepare plan q-002 --experiment exp-009 # one packet per accepted stub when a question has several
 ro hypothesis add --question q-001 --statement "..." --rationale "..." --prediction "..." [--exploratory]
 # write research/protocols/<protocol-id>-v1.md and experiments/_drafts/q-001-definition.yaml
 ro experiment add experiments/_drafts/q-001-definition.yaml   # validates, assigns exp id
