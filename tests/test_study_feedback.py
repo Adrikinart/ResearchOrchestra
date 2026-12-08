@@ -194,6 +194,30 @@ def test_analysis_may_state_recorded_unit_counts(study):
     assert 10.0 in values and 5.0 in values  # the toy metrics' n_units (test 10, val 5)
 
 
+def test_device_info_records_visible_gpus(monkeypatch):
+    import subprocess
+
+    from researchorchestra import envinfo
+
+    class R:
+        returncode = 0
+        stdout = "0, NVIDIA RTX PRO 6000, 580.65, 97887 MiB\n1, NVIDIA RTX PRO 6000, 580.65, 97887 MiB\n"
+
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: R())
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "1")
+    d = envinfo.device_info()
+    assert d["kind"] == "gpu" and d["gpus"] == ["NVIDIA RTX PRO 6000 (driver 580.65, 97887 MiB)"]
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES")
+    assert len(envinfo.device_info()["gpus"]) == 2
+
+    def boom(*a, **k):
+        raise FileNotFoundError("nvidia-smi")
+
+    monkeypatch.setattr(subprocess, "run", boom)
+    d = envinfo.device_info()
+    assert d["kind"] == "cpu" and d["gpus"] == [] and d["logical_cpus"] >= 1
+
+
 @pytest.mark.upstream
 def test_venue_files_are_copied_hashed_and_named_in_the_write_packet(po_study):
     from researchorchestra.adapters import paperorchestra as po

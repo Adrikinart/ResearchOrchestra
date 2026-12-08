@@ -72,6 +72,29 @@ def python_version(python: str) -> str | None:
         return None
 
 
+def visible_gpus() -> list[str]:
+    """GPUs this process can see, as "<name> (driver <v>, <memory>)", from nvidia-smi; filtered by a numeric
+    CUDA_VISIBLE_DEVICES when one is set. Empty when nvidia-smi is missing or fails (no GPU, or not NVIDIA)."""
+    try:
+        res = subprocess.run(["nvidia-smi", "--query-gpu=index,name,driver_version,memory.total",
+                              "--format=csv,noheader"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if res.returncode != 0:
+        return []
+    rows = []
+    for line in res.stdout.splitlines():
+        parts = [x.strip() for x in line.split(",")]
+        if len(parts) >= 4:
+            rows.append((parts[0], f"{parts[1]} (driver {parts[2]}, {parts[3]})"))
+    vis = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
+    if vis and all(x.strip().isdigit() for x in vis.split(",")):
+        keep = {x.strip() for x in vis.split(",")}
+        if keep <= {i for i, _ in rows}:  # under SLURM cgroups nvidia-smi may already list only the allocated GPUs
+            rows = [r for r in rows if r[0] in keep]
+    return [name for _, name in rows]
+
+
 def device_info() -> dict:
     cpu_model = None
     try:
@@ -81,7 +104,12 @@ def device_info() -> dict:
                 break
     except OSError:
         cpu_model = platform.processor() or None
-    return {"kind": "cpu", "cpu_model": cpu_model, "logical_cpus": os.cpu_count(), "gpus": []}
+    try:
+        cpus = len(os.sched_getaffinity(0))  # the CPUs this process may use (a SLURM allocation), not the node's
+    except (AttributeError, OSError):
+        cpus = os.cpu_count()
+    gpus = visible_gpus()
+    return {"kind": "gpu" if gpus else "cpu", "cpu_model": cpu_model, "logical_cpus": cpus, "gpus": gpus}
 
 
 def boot_id() -> str | None:

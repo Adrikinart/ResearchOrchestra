@@ -352,6 +352,10 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
 - The snapshot's SD description no longer says that each seed is "one independent training run" that "reflects
   optimization variability". It says that the SD reflects what the run seed changes, and that a part the seed does not
   change has an SD of 0, which is not uncertainty (study findings F-085 and F-103: exp-007 trains nothing).
+- Attempt records name the GPUs the run could see (nvidia-smi: name, driver, memory; filtered by
+  `CUDA_VISIBLE_DEVICES`), and `kind` is `gpu` when there are any. `logical_cpus` counts the CPUs the process may use (a
+  SLURM allocation), not the node's. Before this fix every attempt said `cpu` with no GPU, including the GPU runs
+  (study finding F-013).
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
