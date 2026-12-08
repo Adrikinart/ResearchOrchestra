@@ -334,6 +334,8 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   `ro audit`). Found when a Sal3DGS protocol was revised after its plan task (study T-0041).
 - The number check reads the typographic minus sign (U+2212) as a minus: "−0.1457" in Markdown is the recorded
   -0.1457, not 0.1457. An en dash between numbers stays a range (ev-0012 analysis).
+- The number check skips ISO dates, also inside file names (`decisions-2026-12-08.md`): a date is a label, not a
+  quantity, and its month and day were flagged as unrecorded numbers (ev-0012 analysis).
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |

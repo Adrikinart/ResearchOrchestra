@@ -353,6 +353,11 @@ def test_number_check_skips_ids_references_and_years_but_not_quantities():
     # the typographic minus sign (U+2212) is a minus sign; an en dash between numbers stays a range
     assert [n["value"] for n in extract_numbers("ΔCC \u22120.1457 [\u22120.1608, \u22120.1306], CC 0.76\u20130.90",
                                                 latex=False)] == [-0.1457, -0.1608, -0.1306, 0.76, 0.90]
+    # ISO dates are labels: no number is extracted from them, but a value after one still is
+    assert [n["value"] for n in extract_numbers("decided on 2026-12-08 (2026-12-08T10:00:00Z): CC 0.2387",
+                                                latex=False)] == [0.2387]
+    assert [n["value"] for n in extract_numbers("see notes/decisions-2026-12-08.md; CC 0.2387",
+                                                latex=False)] == [0.2387]
     # LaTeX: the comment after an unescaped % is still dropped
     assert [n["raw"] for n in extract_numbers(r"CC 0.3313 % was 0.2999")] == ["0.3313"]
 

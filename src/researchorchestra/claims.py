@@ -104,6 +104,7 @@ def extract_numbers(text: str, macros: dict[str, str] | None = None, latex: bool
     if macros:
         text = re.sub(r"\\(ro[A-Za-z]+)\b", lambda m: macros.get(m.group(1), m.group(0)), text)
     text = text.replace("\u2212", "-")  # the typographic minus sign: "−0.1457" is the recorded -0.1457
+    text = re.sub(r"(?<![\w.])\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?(?!\w|\.\d)", " ", text)  # ISO dates (also in file names) are labels
     # strip the comment part of a LaTeX line (unescaped %) before parsing numbers
     if latex:
         text = re.split(r"(?<!\\)%", text, maxsplit=1)[0]
