@@ -431,3 +431,9 @@ def test_a_question_with_two_stubs_gets_one_plan_task_per_experiment(study, tmp_
     body["id"] = stubs[0]
     draft.write_text(dump_yaml(body))
     assert complete_task(study, t1.id)["passed"]
+    # an edit of the completed draft is named, with where it is checked, instead of "unchanged" (the study's T-0041)
+    draft.write_text(dump_yaml({**body, "title": "edited after validation"}))
+    rep = complete_task(study, t1.id)
+    assert rep["edited_after_validation"] == [t1.related["draft"]]
+    assert "unchanged" not in rep["note"] and "`ro experiment add`" in rep["note"]
+    assert study.task(t1.id).status == "completed"

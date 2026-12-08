@@ -329,6 +329,10 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   - The stub next action names the option.
 - **Verification:** 107/107 tests pass, and ruff is clean.
 
+- `ro task complete` on a finalized task whose outputs were edited no longer says "unchanged": it lists the edited
+  outputs and where they are checked (plan drafts by `ro experiment add`, code by run fingerprints, manuscripts by
+  `ro audit`). Found when a Sal3DGS protocol was revised after its plan task (study T-0041).
+
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |
 | --- | --- |

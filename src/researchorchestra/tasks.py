@@ -122,9 +122,21 @@ def create_task(study: Study, *, kind: str, title: str, stage_item: str, depends
 RECHECK_ON_EDIT = frozenset({"research.analyze"})
 
 
-def changed_outputs(study: Study, task) -> list[str]:
-    """Outputs of a completed task of a RECHECK_ON_EDIT kind that changed or disappeared after its validation."""
-    if task.status != "completed" or not task.completion or task.kind not in RECHECK_ON_EDIT:
+# Where the edits of a completed task of another kind are checked; `ro task complete` names it instead of claiming
+# the outputs are unchanged.
+CHECKED_ELSEWHERE = {
+    "research.plan": "the edited draft is validated again by `ro experiment add`",
+    "research.implement": "run fingerprints mark runs of edited code or configs as stale",
+    "paperorchestra.write": "`ro audit` and the release hashes check the edited manuscript",
+}
+
+
+def changed_outputs(study: Study, task, *, any_kind: bool = False) -> list[str]:
+    """Outputs of a completed task that changed or disappeared after its validation: only for RECHECK_ON_EDIT kinds,
+    unless ``any_kind``."""
+    if task.status != "completed" or not task.completion:
+        return []
+    if not any_kind and task.kind not in RECHECK_ON_EDIT:
         return []
     out = []
     for path, digest in (task.completion.get("outputs") or {}).items():
@@ -145,8 +157,13 @@ def complete_task(study: Study, task_id: str, *, completed_by: str = "host Claud
     if task.status == "completed":
         changed = changed_outputs(study, task)
         if not changed:
-            return {"task": task_id, "status": task.status,
-                    "note": "already finalized; outputs unchanged since validation"}
+            edited = changed_outputs(study, task, any_kind=True)
+            if not edited:
+                return {"task": task_id, "status": task.status,
+                        "note": "already finalized; outputs unchanged since validation"}
+            where = CHECKED_ELSEWHERE.get(task.kind, "this command does not re-check this kind of task")
+            return {"task": task_id, "status": task.status, "edited_after_validation": edited,
+                    "note": f"already finalized; edited since validation: {', '.join(edited)} ({where})"}
     previous: list[dict] = []
     if task.completion:  # earlier checks (failed ones, or a completion before an edit) stay on record
         earlier = dict(task.completion)
