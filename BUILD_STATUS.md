@@ -336,6 +336,13 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   -0.1457, not 0.1457. An en dash between numbers stays a range (ev-0012 analysis).
 - The number check skips ISO dates, also inside file names (`decisions-2026-12-08.md`): a date is a label, not a
   quantity, and its month and day were flagged as unrecorded numbers (ev-0012 analysis).
+- `ro status` lists the review steps of every current snapshot, not only the active one: a missing analysis task, a
+  missing methodology review pass, and the researcher's `ro evidence review`. With `--keep-active` the new snapshots
+  are current but not active, so their reviews were never listed (study ev-0010 to ev-0012).
+- `ro status` names experiments whose protocol was frozen on the first run with no researcher decision, and the `ro run`
+  action says when no decision is recorded yet. `ro decide protocol` now says what the decision does to the runs. Run
+  fingerprints hold the protocol file, not the decision, so a retrospective decision makes no run stale. The old
+  message said "affected runs are stale" in every case.
 
 ## Validation commands and outcomes (final run, 2026-12-02)
 | Command | Outcome |

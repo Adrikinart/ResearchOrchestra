@@ -868,17 +868,30 @@ def decide_protocol(exp_id: str = typer.Argument(...), by: str = typer.Option(..
                     as_json: bool = JsonOpt) -> None:
     """Accept a changed protected evaluation protocol for an experiment (researcher decision)."""
     from researchorchestra.governance import accept_protocol
+    from researchorchestra.runs import plan_runs
 
     st = _study()
     defn = st.definition(exp_id)
     with st.state.transaction("ro decide protocol", f"accept protocol {exp_id}") as s:
+        prior = s.items.get(f"gov:protocol:{exp_id}")
+        prior_fp = prior.fingerprint if prior else None
         before = s.counters.get("D", 0)
         d = accept_protocol(st, s, defn, by, rationale, recorded_by=recorded_by,
                             recorded_by_kind=recorded_by_kind if recorded_by else None)
         created = s.counters.get("D", 0) != before
+    # Run fingerprints hold the protocol file, not the decision: a decision makes no run stale by itself.
+    stale = [p.run_key for p in plan_runs(st, defn) if p.status == "stale"]
+    if prior_fp is None:
+        effect = "no run has executed yet; the first `ro run` checks the protocol against this decision"
+    elif prior_fp == d.fingerprint:
+        effect = "the protocol is unchanged since its first execution, so no run becomes stale (a retrospective decision)"
+    else:
+        effect = "the decision accepts a protocol changed since execution started; `ro run` is no longer blocked"
+    if stale:
+        effect += f"; stale runs (changed inputs): {', '.join(stale)}, re-run with `ro run {exp_id}`"
     _emit(d.model_dump(mode="json"), as_json,
-          f"recorded {d.id}: protocol of {exp_id} accepted by {by}; affected runs are stale and will re-run with "
-          "`ro run`" if created else f"unchanged: {d.id} already records this protocol decision")
+          f"recorded {d.id}: protocol of {exp_id} accepted by {by}; {effect}" if created
+          else f"unchanged: {d.id} already records this protocol decision")
 
 
 # ----------------------------------------------------------------------------------- schemas & demo

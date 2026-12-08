@@ -30,7 +30,7 @@ def protocol_digest(study: Study, defn: ExperimentDefinition) -> str:
     })
 
 
-def _latest_decision(study: Study, subject: str) -> Decision | None:
+def latest_decision(study: Study, subject: str) -> Decision | None:
     ddir = study.p("reviews") / "decisions"
     found = []
     for f in ddir.glob("D-*.yaml") if ddir.is_dir() else []:
@@ -59,7 +59,7 @@ def record_decision(study: Study, st: State, *, subject: str, outcome: str, deci
         raise ROError("--recorded-by needs a name")
     if recorded_by and recorded_by_kind not in ("human", "agent"):
         raise ROError("--recorded-by-kind must be human or agent")
-    last = _latest_decision(study, subject)
+    last = latest_decision(study, subject)
     if last is not None and (last.outcome, last.decided_by, last.role, last.rationale.strip(),
                              last.changes_protected_protocol, last.changes_scope, last.changes_budget,
                              last.fingerprint) == (outcome, decided_by, role, rationale.strip(), protocol, scope,

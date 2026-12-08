@@ -147,6 +147,31 @@ def test_status_suggests_keep_active_when_a_manuscript_uses_the_active_snapshot(
     assert any(f"`ro evidence freeze {b} --keep-active`" in x and "ms-0001" in x for x in acts)
 
 
+def test_status_lists_missing_review_steps_and_undecided_protocols(study):
+    from researchorchestra.governance import accept_protocol
+    from researchorchestra.research_tasks import prepare
+    from researchorchestra.runs import plan_runs
+
+    a = setup_toy(study, toy_definition(seeds=[0]))
+    execute_experiment(study, a)
+    s1, _ = freeze(study, [a])
+    b = setup_toy(study, toy_definition(seeds=[0]))
+    execute_experiment(study, b)
+    s2, _ = freeze(study, [b], activate=False)  # current, not active: its review was never listed before
+    acts = project_status(study)["next_actions"]
+    assert any(f"ro task prepare analyze {s2.id}" in x for x in acts)
+    assert any(f"ro evidence review {s2.id}" in x and "not the active one" in x for x in acts)
+    assert any(f"ro decide protocol {a}" in x for x in acts) and any(f"ro decide protocol {b}" in x for x in acts)
+    prepare(study, "analyze", s2.id)
+    acts = project_status(study)["next_actions"]
+    assert not any(f"prepare analyze {s2.id}" in x or f"review-methodology {s2.id}" in x for x in acts)
+    with study.state.transaction("test", "retrospective protocol decision") as st:
+        accept_protocol(study, st, study.definition(a), "Researcher", "departures accepted after the runs")
+    acts = project_status(study)["next_actions"]
+    assert not any(f"ro decide protocol {a}" in x for x in acts)
+    assert all(p.status == "done" for p in plan_runs(study, study.definition(a)))  # a decision stales no run
+
+
 @pytest.mark.upstream
 def test_venue_files_are_copied_hashed_and_named_in_the_write_packet(po_study):
     from researchorchestra.adapters import paperorchestra as po

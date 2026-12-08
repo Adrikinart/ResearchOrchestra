@@ -14,6 +14,7 @@ from typing import Any
 
 from researchorchestra.errors import ROError
 from researchorchestra.evidence import snapshot_freshness, verify_snapshot
+from researchorchestra.governance import latest_decision
 from researchorchestra.project import Study
 from researchorchestra.runs import experiment_summary, missing_code, plan_runs, reconcile, stale_reason
 from researchorchestra.state import StageItem
@@ -74,10 +75,14 @@ def project_status(study: Study) -> dict[str, Any]:
             stale.append({"run": p.run_key, "reason": stale_reason(recorded, p.parts) if recorded
                           else "inputs changed since the last valid attempt"})
         summ["stale_runs"] = stale
+        dec = latest_decision(study, f"{d.id}:protocol")
+        summ["protocol_decision"] = dec.id if dec else None
         exps.append(summ)
     tasks = []
     for t in study.tasks():
+        rel = t.related or {}
         entry = {"id": t.id, "kind": t.kind, "title": t.title, "status": t.status,
+                 "subject": rel.get("snapshot") or rel.get("subject"),
                  "packet": study.rel(study.tasks_dir / t.id / "TASK.md")}
         changed = changed_outputs(study, t)
         if changed:
@@ -168,7 +173,11 @@ def next_actions(study: Study, s: dict) -> list[str]:
                         f"missing): `ro task prepare implement {e['id']}`, then `/research-implement {e['id']}` "
                         "in Claude Code")
         elif todo:
-            acts.append(f"`ro run {e['id']}` ({', '.join(f'{v} {k}' for k, v in todo.items())})")
+            note = ""
+            if not e.get("protocol_decision") and not runs.get("done"):
+                note = (f"; no protocol decision is recorded, so the first run freezes the protocol as it is: if the "
+                        f"protocol asks for the researcher's decision, record `ro decide protocol {e['id']}` first")
+            acts.append(f"`ro run {e['id']}` ({', '.join(f'{v} {k}' for k, v in todo.items())}){note}")
         elif runs.get("done") == e["total_runs"] and e["id"] not in snapped:
             on_active = [m["id"] for m in s["manuscripts"] if m["uses_active_snapshot"]]
             if on_active:
@@ -177,10 +186,29 @@ def next_actions(study: Study, s: dict) -> list[str]:
                             "a plain freeze makes the new snapshot active and their release check fails R3)")
             else:
                 acts.append(f"`ro evidence freeze {e['id']}` (all runs complete, no current snapshot)")
+    for e in s["experiments"]:
+        if e["status"] != "retired" and e["runs"].get("done") and not e.get("protocol_decision"):
+            acts.append(f"{e['id']}: its protocol was frozen on its first run and no researcher decision is recorded: "
+                        f"`ro decide protocol {e['id']} --by ... --rationale ...` (researcher judgment; finished runs "
+                        "stay valid while the protocol is unchanged)")
+    task_kinds: dict[str, dict[str, set]] = {}
+    for t in s["tasks"]:
+        if t.get("subject"):
+            task_kinds.setdefault(t["subject"], {}).setdefault(t["status"], set()).add(t["kind"])
     for sn in s["snapshots"]:
-        if sn["active"] and sn["current"] and sn["scientific_review"] in ("not_reviewed", None):
+        if not sn["current"]:
+            continue
+        kinds = task_kinds.get(sn["id"], {})
+        done = kinds.get("completed", set())
+        pending = kinds.get("awaiting_agent", set()) | kinds.get("failed_validation", set())
+        if "research.analyze" not in done | pending:
+            acts.append(f"`ro task prepare analyze {sn['id']}` (current snapshot without an analysis)")
+        elif "research.analyze" in done and "review.methodology" not in done | pending:
+            acts.append(f"`ro task prepare review-methodology {sn['id']}` (analysed; no methodology review pass)")
+        if sn["scientific_review"] in ("not_reviewed", None):
             acts.append(f"record a scientific review: `ro evidence review {sn['id']} --verdict ... --reviewer ... "
-                        "--rationale ...` (researcher judgment)")
+                        "--rationale ...` (researcher judgment" + ("" if sn["active"] else
+                                                                 "; a current snapshot, not the active one") + ")")
         if sn["active"] and sn["current"] and not any(m["snapshot"] == sn["id"] for m in s["manuscripts"]):
             acts.append(f"`ro manuscript export --snapshot {sn['id']}`")
     for m in s["manuscripts"]:
