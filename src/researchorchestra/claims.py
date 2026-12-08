@@ -44,7 +44,8 @@ STRIP_CMDS = re.compile(r"\\(?:cite[a-z]*|ref|cref|Cref|eqref|label|includegraph
 # Digits that are not quantities. Each pattern is matched against the text just before a number.
 # - identifier: a study record id such as exp-012, h-011, F-054, ev-0010, T-0034, ms-0002 (letters, hyphen, digits);
 # - reference: a section, figure, table, equation or appendix number (§4.1, \S 4.1, Fig. 15, Table 2, Eq.~3);
-# - year: a four-digit year after a name or "et al." (Lavoue 2018, Wang et al. 2018, ICCV 2027, Smith et al. (2020)).
+# - year: a four-digit year after a name or "et al." (Lavoue 2018, Wang et al. 2018, ICCV 2027, Smith et al. (2020));
+# - ordinal: an integer with st/nd/rd/th (the 95th percentile).
 _ID_BEFORE = re.compile(r"[A-Za-z]-$")
 _REF_BEFORE = re.compile(r"(?:§|\\S|\b(?:Figs?\.|Figures?|Tables?|Tabs?\.|Sec\.|Sections?|Eqs?\.|Equations?"
                          r"|Appendix|Alg\.|Algorithm))[\s~]*$")
@@ -122,6 +123,8 @@ def extract_numbers(text: str, macros: dict[str, str] | None = None, latex: bool
         kind = "number"
         if _ID_BEFORE.search(before) and decimals == 0 and not pct:
             kind = "identifier"
+        elif decimals == 0 and not pct and re.match(r"(?:st|nd|rd|th)\b", text[m.end():]):
+            kind = "ordinal"  # the 95th percentile, the 2nd rung: a label, not a quantity
         elif _REF_BEFORE.search(before) and not pct:
             kind = "reference"
         elif (decimals == 0 and not pct and len(num.lstrip("-")) == 4 and 1900 <= val <= 2100

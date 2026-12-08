@@ -340,6 +340,8 @@ def test_number_check_skips_ids_references_and_years_but_not_quantities():
         ("0010", "identifier", True), ("0034", "identifier", True)]
     # section, figure and table references, in Markdown and in LaTeX
     assert [k for _, k, _ in kinds(r"protocol §4.1, \S 3.3, Fig. 15, Table~12")] == ["reference"] * 4
+    # ordinals are labels
+    assert kinds("the 95th percentile and the 21st view") == [("95", "ordinal", True), ("21", "ordinal", True)]
     # a year after a name or "et al."
     assert [k for _, k, _ in kinds("Lavoue 2018, Wang et al. 2018, ICCV~2027, Smith et al. (2020)")] == ["year"] * 4
     # quantities stay checked: decimals, negatives, percents, counts and four-digit values without a name before them

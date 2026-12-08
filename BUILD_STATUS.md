@@ -292,7 +292,8 @@ Found while analysing the study's interim snapshot ev-0010. Tested in `tests/tes
   - `extract_numbers` now marks each number with a `kind`. `identifier` covers an integer after letters and a
     hyphen. `reference` covers a number after §, `\S`, Fig., Figure, Table, Sec., Section, Eq., Appendix or
     Algorithm. `year` covers a four-digit integer from 1900 to 2100 after a word of three or more characters
-    that starts with a capital, or after "et al.". All three are trivial.
+    that starts with a capital, or after "et al.". `ordinal` covers an integer followed by st, nd, rd or th
+    ("the 95th percentile"). All four are trivial.
   - Quantities stay checked. That includes decimals, negatives, percents, and four-digit values with no name
     before them ("over 2018 Gaussians", "N 2018").
 - **A percent sign hid the rest of a Markdown line.** The analysis check used the LaTeX reading, where `%`
