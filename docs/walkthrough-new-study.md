@@ -73,7 +73,7 @@ but not active, and `ro status` still lists its analysis, its review pass and yo
 ## 6. Export and write — `/research-write ms-0001` (Claude)
 ```bash
 ro manuscript export --snapshot ev-0001      # validated PaperOrchestra workspace + writing packet
-ro task show T-0004                          # Claude runs the pinned paper-orchestra skill
+ro task show T-0005                          # Claude runs the pinned paper-orchestra skill
 ro task complete T-0005
 ro audit claims ms-0001
 ro claims review ms-0001 C001 --verdict supported --reviewer "<you>" --kind human --rationale "..."
