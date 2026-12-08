@@ -110,6 +110,11 @@ class ManuscriptSection(_M):
                     "'paperbanana' in budget.paid_services and PAPERBANANA_PATH in the Claude session environment.")
     paperbanana_python: str | None = Field(
         default=None, description="Interpreter with PaperBanana's requirements installed (Python 3.12)")
+    upstream_check_timeout_seconds: int = Field(
+        default=1800, ge=1,
+        description="Time limit for each pinned PaperOrchestra check script run by `ro audit claims` (the numeric "
+                    "check grows with the experimental log). A check that exceeds it is recorded as timed out; the "
+                    "audit itself still completes.")
 
     _expand_pb_python = field_validator("paperbanana_python")(_expand_user)
 

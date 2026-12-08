@@ -416,3 +416,13 @@ V1 is complete. Optional, in `~/studies/tempscale-digits`:
   line and columns, so the cell map holds) and, on a prose line where a citation was replaced, replaces numbered
   figure or table references with a neutral note. A numbered reference on a line without a citation is the log's own
   and still fails. Test: `test_log_scrubbing_table_labels_and_figure_references`.
+- **Upstream check time limit in `ro audit claims` (2026-12-08).** In a live study (a 520 KB experimental log, a
+  46 KB paper), the pinned `numeric_consistency.py` ran past the fixed 300 s limit of `run_script`. The
+  `TimeoutExpired` was not caught, so the whole audit aborted and nothing was recorded. Changes:
+  - `run_script` now kills a script that overruns and returns `exit_code: None, timed_out: True`;
+  - `ro audit claims` records `timed_out` and `timeout_seconds` per upstream check, and its interpretation says
+    "timed out: no result";
+  - the limit is the new study setting `manuscript.upstream_check_timeout_seconds` (default 1800).
+
+  The release gate does not read upstream exit codes, so its behaviour is unchanged. Tests: `tests/test_upstream_timeout.py`
+  (3).

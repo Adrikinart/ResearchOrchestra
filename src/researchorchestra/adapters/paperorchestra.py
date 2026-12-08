@@ -91,10 +91,25 @@ def installed_revision(study: Study) -> str:
     return json.loads(vj.read_text())["commit"]
 
 
+def _text(out: str | bytes | None) -> str:
+    if out is None:
+        return ""
+    return out.decode(errors="replace") if isinstance(out, bytes) else out
+
+
 def run_script(argv: list[str], cwd: Path | None = None, timeout: int = 300) -> dict[str, Any]:
-    res = subprocess.run([sys.executable, "-I", *argv], capture_output=True, text=True, timeout=timeout,
-                         cwd=str(cwd) if cwd else None)
-    return {"argv": ["python", "-I", *[str(a) for a in argv]], "exit_code": res.returncode,
+    """Run a pinned upstream script. A script that exceeds `timeout` is killed and reported with
+    exit_code None and timed_out True instead of raising, so one slow heuristic check cannot abort
+    the command that called it (callers decide what a timed-out check means)."""
+    shown = ["python", "-I", *[str(a) for a in argv]]
+    try:
+        res = subprocess.run([sys.executable, "-I", *argv], capture_output=True, text=True, timeout=timeout,
+                             cwd=str(cwd) if cwd else None)
+    except subprocess.TimeoutExpired as e:
+        return {"argv": shown, "exit_code": None, "timed_out": True, "timeout_seconds": timeout,
+                "stdout": _text(e.stdout)[-20000:],
+                "stderr": (_text(e.stderr) + f"\n[ro] killed after {timeout} s (timeout)")[-20000:]}
+    return {"argv": shown, "exit_code": res.returncode, "timed_out": False, "timeout_seconds": timeout,
             "stdout": res.stdout[-20000:], "stderr": res.stderr[-20000:]}
 
 

@@ -440,14 +440,20 @@ def audit_claims(study: Study, ms_id: str, run_upstream: bool = True) -> dict[st
                                       str(study.snapshot_dir(snap_id)), "--strict"],
             "metric_sanity": [str(paths["sanity"]), "--log", str(log), "--paper", str(tex)],
         }
+        limit = study.config.manuscript.upstream_check_timeout_seconds
         for name, argv in ups.items():
-            res = run_script(argv)
+            res = run_script(argv, timeout=limit)
             atomic_write_text(audit_dir / f"{name}.stdout.txt", res["stdout"])
             atomic_write_text(audit_dir / f"{name}.stderr.txt", res["stderr"])
             report["upstream"][name] = {"exit_code": res["exit_code"],
+                                        "timed_out": res["timed_out"],
+                                        "timeout_seconds": res["timeout_seconds"],
                                         "raw_output": study.rel(audit_dir / f"{name}.stdout.txt"),
-                                        "interpretation": "upstream heuristic check; retained as-is, not proof of "
-                                                          "scientific validity"}
+                                        "interpretation": ("timed out: no result; raise "
+                                                           "manuscript.upstream_check_timeout_seconds and re-run"
+                                                           if res["timed_out"] else
+                                                           "upstream heuristic check; retained as-is, not proof of "
+                                                           "scientific validity")}
     counts: dict[str, int] = {}
     for c in report["claims"]:
         counts[c["deterministic_outcome"]] = counts.get(c["deterministic_outcome"], 0) + 1
