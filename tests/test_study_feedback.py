@@ -184,6 +184,16 @@ def test_freeze_keeps_the_output_tree_of_same_named_files(study):
     assert (raw / "metrics.json").is_file()
 
 
+def test_analysis_may_state_recorded_unit_counts(study):
+    from researchorchestra.research_tasks import snapshot_number_values
+
+    a = setup_toy(study, toy_definition(seeds=[0]))
+    execute_experiment(study, a)
+    snap, _ = freeze(study, [a])
+    values = snapshot_number_values(study, snap.id)
+    assert 10.0 in values and 5.0 in values  # the toy metrics' n_units (test 10, val 5)
+
+
 @pytest.mark.upstream
 def test_venue_files_are_copied_hashed_and_named_in_the_write_packet(po_study):
     from researchorchestra.adapters import paperorchestra as po

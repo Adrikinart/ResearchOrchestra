@@ -56,8 +56,10 @@ from researchorchestra.util import (
     utcnow,
 )
 
-SD_METHOD = ("sample standard deviation (ddof=1) across seeds; each seed is one independent training run on "
-             "the same fixed data split, so it reflects optimization variability, not data-sampling variability")
+SD_METHOD = ("sample standard deviation (ddof=1) across seeds; each seed is one run on the same fixed data split, "
+             "so it reflects what the run seed changes (the optimization, and any per-seed inputs the code selects; "
+             "parts the seed does not change give an SD of 0, which is not uncertainty), not data-sampling "
+             "variability")
 SD_METHOD_PER_SEED = ("sample standard deviation (ddof=1) across seeds; each seed uses its own data split (per-seed "
                       "resampling recorded in the split manifest) and its own training run, so it reflects "
                       "split-to-split (data resampling) and optimization variability within this dataset")

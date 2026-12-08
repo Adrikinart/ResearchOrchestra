@@ -218,15 +218,22 @@ def _v_impl(study: Study, task) -> dict:
             "warnings": config_key_warnings(study, defn)}
 
 
-@register_validator("research.analyze")
-def _v_analyze(study: Study, task) -> dict:
-    snap_id = task.related["snapshot"]
-    p = study.abs(task.related["output"])
-    values = []
+def snapshot_number_values(study: Study, snap_id: str) -> list[float]:
+    """Numbers an analysis may state: every cell value, and every cell's recorded unit count (an analysis must be
+    able to say "over 26 object units" when the snapshot records n_units 26)."""
+    values: set[float] = set()
     for t in study.snapshot(snap_id).tables:
         for c in read_json(study.snapshot_dir(snap_id) / "tables" / f"{t.id}.cells.json"):
-            if c["raw"] is not None:
-                values.append(float(c["raw"]))
+            for v in (c.get("raw"), c.get("n_units")):
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    values.add(float(v))
+    return sorted(values)
+
+
+@register_validator("research.analyze")
+def _v_analyze(study: Study, task) -> dict:
+    p = study.abs(task.related["output"])
+    values = snapshot_number_values(study, task.related["snapshot"])
     problems = []
     if p.exists():
         for i, line in enumerate(p.read_text().splitlines(), start=1):
